@@ -168,3 +168,53 @@ describe("a 401 whose sign-in has ended", () => {
     expect(shown).toHaveBeenCalledTimes(1);
   });
 });
+
+// "Accept Minty's terms to continue" (the T&C rework, 2026-12-02, fail closed): every API answers a
+// person who owes the Terms with 403 `code: terms_acceptance_required` - the wizard goes to the
+// hub's acceptance panel (accounts-api's company list hand-off), once, and hands the answer back.
+describe("a refusal for the Terms", () => {
+  const assign = vi.fn();
+  beforeEach(async () => {
+    (await import("@/lib/onboardingFetch"))._resetTermsPanelForTests();
+    vi.stubGlobal("location", {
+      ...window.location,
+      set href(v: string) {
+        assign(v);
+      },
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    assign.mockReset();
+  });
+
+  it("goes to the acceptance panel once", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: "Accept Minty's terms to continue.",
+              code: "terms_acceptance_required",
+            }),
+            { status: 403 },
+          ),
+      ),
+    );
+    const init = { headers: { Authorization: "Bearer t" } };
+    expect((await onboardingFetch("http://api/x", init)).status).toBe(403);
+    await onboardingFetch("http://api/y", init);
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith(`${FLASK_BASE}/entity`);
+  });
+
+  it("any other 403 is handed back as it is", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ error: "Access denied" }), { status: 403 })),
+    );
+    await onboardingFetch("http://api/x", { headers: { Authorization: "Bearer t" } });
+    expect(assign).not.toHaveBeenCalled();
+  });
+});

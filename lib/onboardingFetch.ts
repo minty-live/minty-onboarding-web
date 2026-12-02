@@ -13,11 +13,23 @@
  * is the server's word, fresh token or not: "Your session has expired" (lib/sessionExpired.ts),
  * then the hub's sign-in page through accounts-api's front door, with the wizard's relaunch as
  * `next` - instead of the quiet relaunch.
+ *
+ * A 403 carrying `code: "terms_acceptance_required"` (the T&C rework, 2026-12-02, fail closed: the
+ * person owes Minty's Terms) goes to the hub's acceptance panel - accounts-api's `/entity`, which
+ * hands the browser to minty-web's company list - once, and the answer comes back as it is. This
+ * app pins `@minty/shared` v0.33, older than its `termsOwed` (v0.44): the same check, spelled here
+ * until the pin moves.
  */
 
 import { FLASK_BASE } from "@/lib/flaskBase";
 import { isSessionExpired, sessionExpiredShown, showSessionExpired } from "@/lib/sessionExpired";
-import { readJwtClaims, readTabToken, signInAgainUrl, TAB_ENTITY_KEY } from "@/lib/wizardSession";
+import {
+  readJwtClaims,
+  readTabToken,
+  signInAgainUrl,
+  TAB_ENTITY_KEY,
+  termsPanelUrl,
+} from "@/lib/wizardSession";
 
 /** accounts-api's onboarding token life (hub/handoffs.py ONBOARDING_TOKEN_MINUTES). */
 export const TOKEN_MINUTES = 30;
@@ -49,8 +61,36 @@ export function sessionExpiredLoginUrl(): string {
   return `${FLASK_BASE}/?${new URLSearchParams({ next: back.pathname + back.search }).toString()}`;
 }
 
+const TERMS_ACCEPTANCE_REQUIRED = "terms_acceptance_required";
+let termsPanelSent = false;
+
+/** Test seam: forget that the acceptance panel was gone to. */
+export function _resetTermsPanelForTests() {
+  termsPanelSent = false;
+}
+
+async function owesTerms(res: Response): Promise<boolean> {
+  if (res.status !== 403) return false;
+  const body: unknown = await res
+    .clone()
+    .json()
+    .catch(() => null);
+  return (
+    !!body &&
+    typeof body === "object" &&
+    (body as { code?: unknown }).code === TERMS_ACCEPTANCE_REQUIRED
+  );
+}
+
 export async function onboardingFetch(input: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(input, init);
+  if (await owesTerms(res)) {
+    if (!termsPanelSent) {
+      termsPanelSent = true;
+      window.location.href = termsPanelUrl(FLASK_BASE);
+    }
+    return res;
+  }
   if (res.status !== 401 || !carriesToken(init) || sessionExpiredShown()) return res;
   const body: unknown = await res
     .clone()

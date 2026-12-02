@@ -84,6 +84,12 @@ export function signInAgainUrl(base: string, entityId: string | null | undefined
   return entityId ? `${base}/entity/${encodeURIComponent(entityId)}/modules` : `${base}/`;
 }
 
+/** The hub's acceptance panel (the T&C rework, 2026-12-02): accounts-api's company list hand-off,
+ * where minty-web opens it. */
+export function termsPanelUrl(base: string): string {
+  return `${base}/entity`;
+}
+
 /** What a reload with nothing in the address bar resumes from: this tab's company and an
  * unexpired token, so GET /state (the source of truth) can rebuild the wizard. Null when
  * either is missing or the token has expired. */
