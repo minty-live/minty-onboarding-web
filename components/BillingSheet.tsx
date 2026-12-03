@@ -25,6 +25,7 @@ import {
   BillingError,
   confirmCardSetup,
   fetchBillingAccounts,
+  firstChoosableCard,
   startCardSetup,
   type BillingAccount,
   type BillingAccountChoice,
@@ -655,14 +656,11 @@ export default function BillingSheet({
      * a glance plus Confirm would move them onto it. The default is offered when nothing
      * is nominated yet, which is the only case where there is nothing better to offer.
      *
-     * The `list.some` check is not belt and braces: a nominated card since detached at
-     * Stripe is absent here, and selecting it would tick a row that does not exist and
-     * leave Confirm disabled with nothing on screen explaining why. */
-    setChosen(
-      nominatedId && list.some((m) => m.id === nominatedId)
-        ? nominatedId
-        : data.default_id || (list[0] ? list[0].id : ""),
-    );
+     * A nominated card since detached at Stripe is absent here, and selecting it would tick
+     * a row that does not exist and leave Confirm disabled with nothing on screen
+     * explaining why. An EXPIRED card is never preselected either (owner, 2026-12-03) - see
+     * `firstChoosableCard`. */
+    setChosen(firstChoosableCard(list, nominatedId, data.default_id));
     return list;
   }, [token, nominatedId]);
 
@@ -968,13 +966,19 @@ export default function BillingSheet({
                 const company = companyByCard.get(m.id);
                 return (
                   <li key={m.id}>
-                    <label className={"billing-pm" + (chosen === m.id ? " is-chosen" : "")}>
+                    <label
+                      className={
+                        "billing-pm" +
+                        (chosen === m.id ? " is-chosen" : "") +
+                        (m.expired ? " is-blocked" : "")
+                      }
+                    >
                       <input
                         type="radio"
                         name="billing-pm"
                         value={m.id}
                         checked={chosen === m.id}
-                        disabled={saving}
+                        disabled={saving || Boolean(m.expired)}
                         onChange={() => setChosen(m.id)}
                       />
                       <CardBrand brand={m.brand} label={m.brand_label} />
@@ -1011,8 +1015,8 @@ export default function BillingSheet({
                           about the card, not part of its expiry date, and the same rail in
                           the same order carries them in Minty and the payer portal.
 
-                          An expired card can still be selected and WOULD be charged — said
-                          here rather than at the first failed renewal weeks from now. */}
+                          An expired card is listed, flagged, and cannot be chosen (owner,
+                          2026-12-03): it could only decline, and the API refuses it. */}
                       <span className="billing-pm-flags">
                         {m.expires_soon && !m.expired ? (
                           <span className="billing-pm-flag is-soon">Expiring soon</span>

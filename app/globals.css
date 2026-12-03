@@ -3732,6 +3732,14 @@ textarea {
   cursor: not-allowed;
   opacity: 0.5;
 }
+/* An expired card (owner, 2026-12-03): listed with its red "Expired" pill, never choosable -
+     the row does not invite a click it would refuse. */
+.billing-pm.is-blocked {
+  cursor: not-allowed;
+}
+.billing-pm.is-blocked:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
 /* The brand chip — see CardBrand.jsx for why it is our own mark and not the network's
      artwork. A fixed box so the labels beside it line up down the list however wide the
      wordmark inside turns out to be. */

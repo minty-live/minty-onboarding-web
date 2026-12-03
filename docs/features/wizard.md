@@ -74,6 +74,13 @@ The billing sheet's address (Stripe's AddressElement) starts on the company's St
 (`BillingSheet`'s `country` → `defaultValues`, since 2026-10-12). Left to itself Stripe guesses
 from the browser's location, so a Hong Kong payer on a US-set browser met "United States".
 
+**An expired card cannot be chosen (owner, 2026-12-03).** The sheet lists it with its red
+"Expired" pill, but its radio is disabled (`.billing-pm.is-blocked`), and it is never
+preselected: `lib/billing.ts` `firstChoosableCard` opens on the company's own card, else the
+account default, else the first card - each only if it has not expired - or on nothing, when
+Confirm waits for a new card. minty-subscription-api refuses an expired card on
+`/billing/authorize` (409) as well.
+
 A card's network mark is `components/CardBrand.tsx`: our own wordmark (Mastercard's circles
 drawn as circles), never the issuers' licensed artwork. Every saved card wears it in the
 same white chip (`pm-brand`, 56 x 36), the Payment Methods sheet and the module step's

@@ -53,6 +53,24 @@ export type PaymentMethod = {
   png?: string;
 };
 
+/**
+ * The card the billing sheet opens on: the one this company is billed to, else the account
+ * default, else the first - never an expired card (owner, 2026-12-03: it could only decline,
+ * and the API refuses it 409). "" when no card can be chosen; Confirm then waits for a new one.
+ * A nominated card since detached at Stripe is simply absent from `methods`.
+ */
+export function firstChoosableCard(
+  methods: PaymentMethod[],
+  nominatedId: string | null | undefined,
+  defaultId: string | null | undefined,
+): string {
+  const choosable = methods.filter((m) => !m.expired);
+  const has = (id: string | null | undefined) => Boolean(id) && choosable.some((m) => m.id === id);
+  if (has(nominatedId)) return nominatedId as string;
+  if (has(defaultId)) return defaultId as string;
+  return choosable[0]?.id ?? "";
+}
+
 export type BillingStatus = {
   has_payment_method: boolean;
   has_billing_consent: boolean;
