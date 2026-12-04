@@ -25,9 +25,12 @@ is a `--color-*` role from `@minty/shared/tokens.css` (the local `--ink`, `--lin
 (`--color-status-danger-ink` text, `--color-action-danger` lines); `--color-overlay-scrim` behind
 every dialog. Components use the role utilities (`text-text-primary`, `bg-surface-raised`...).
 `app/__tests__/noRawColours.test.ts` fails on a hex, `rgb()` or Tailwind palette class in the
-TS/TSX source, and on the retired values in `globals.css`. Allowed literals: Stripe's fields
-(`STRIPE_ROLE_COLOURS` in `BillingSheet.tsx`, each named by its role - its iframe cannot read CSS
-variables), `CardBrand.tsx`'s network colours and the confetti. Kept on purpose in `globals.css`:
+TS/TSX source, and on any hex, white wash, `--minty-*` primitive or dark block of its own in
+`globals.css` (Dark follows the device from launch, owner 2026-12-04: the accounting setup's
+category tints are `@minty/shared`'s `tint-*` roles, its teal tints `tint-teal-*`, the active step's
+ink `action-primary-ink`). Allowed literals: `CardBrand.tsx`'s network colours and the confetti.
+Stripe's fields read the live roles (`@minty/shared/stripeAppearance`'s `sheetAppearance`, the
+same look as minty-web's card sheet), so they follow Dark too - "night" under our roles. Kept on purpose in `globals.css`:
 the decorative icon tints of Accounting Setup and Step 5 (`.acs-*-icon`, `.acs-sa-badge`,
 `.pc-method-badge`, the `--biz-*` business-type tints), and the orange dialog button and saved-card
 text (`#EA9713`, the owner picks its replacement).

@@ -12,13 +12,14 @@ import {
 // launch token still in the URL. `/pure` loads it only when the sheet calls loadStripe.
 import { loadStripe } from "@stripe/stripe-js/pure";
 import type {
-  Appearance,
   Stripe,
   StripeAddressElementOptions,
   StripePaymentElementOptions,
 } from "@stripe/stripe-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import ReactDOM from "react-dom";
+
+import { sheetAppearance, useStripeAppearance } from "@minty/shared/stripeAppearance";
 
 import {
   authorizeBilling,
@@ -124,67 +125,20 @@ function reason(err: unknown, fallback: string): string {
 }
 
 /**
- * The Part 13 roles (@minty/shared tokens.css) the Stripe fields use, written out as hex:
- * Stripe's iframe cannot read our CSS variables. Change one here only when its role changes
- * there. The only literal colours in this file (app/__tests__/noRawColours.test.ts).
- */
-const STRIPE_ROLE_COLOURS = {
-  /** --color-text-primary */
-  textPrimary: "#16202e",
-  /** --color-text-muted: placeholders */
-  textMuted: "#8b93a0",
-  /** --color-border-input */
-  borderInput: "#d8dee4",
-  /** --color-status-danger-ink: the error text */
-  danger: "#b42318",
-  /** --color-border-focus */
-  focus: "#54d3da",
-  /** --color-border-focus at 18%, the focus glow */
-  focusGlow: "rgb(84 211 218 / 0.18)",
-} as const;
-
-/**
  * How the Elements iframes are themed, so the fields inside them are the fields the design
- * draws rather than Stripe's stock blue-grey.
+ * draws rather than Stripe's stock blue-grey: `@minty/shared`'s `sheetAppearance` (this sheet's
+ * 01-D look, which minty-web's card sheet shares), built from the live colour roles so it
+ * follows Dark with the page (owner, 2026-12-04).
  *
  * THIS IS THE ONLY LEGITIMATE WAY TO STYLE THEM. The card fields live in a cross-origin
  * iframe and no stylesheet of ours reaches inside; `appearance` is the supported channel,
  * and anything that tries to reach past it (selectors aimed at `.__PrivateStripeElement`,
  * measuring the iframe, injecting into it) breaks on Stripe's next release.
  *
- * Frozen at module scope because a new object identity on every render remounts the
- * Element — the payer would watch a half-typed card number disappear.
+ * `useStripeAppearance` hands a new object only when the device switches scheme - a new
+ * identity on every render would remount the Element and the payer would watch a half-typed
+ * card number disappear - and Elements updates it in place.
  */
-const STRIPE_APPEARANCE: Appearance = {
-  theme: "stripe",
-  variables: {
-    fontFamily: "Inter, system-ui, -apple-system, sans-serif",
-    fontSizeBase: "14px",
-    colorText: STRIPE_ROLE_COLOURS.textPrimary,
-    colorTextPlaceholder: STRIPE_ROLE_COLOURS.textMuted,
-    colorDanger: STRIPE_ROLE_COLOURS.danger,
-    borderRadius: "8px",
-    spacingUnit: "4px",
-  },
-  rules: {
-    ".Input": {
-      border: `1px solid ${STRIPE_ROLE_COLOURS.borderInput}`,
-      boxShadow: "none",
-      padding: "12px 14px",
-    },
-    ".Input:focus": {
-      // The focus role, as every other input in this app (border-focus).
-      border: `1px solid ${STRIPE_ROLE_COLOURS.focus}`,
-      boxShadow: `0 0 0 3px ${STRIPE_ROLE_COLOURS.focusGlow}`,
-      outline: "none",
-    },
-    ".Label": {
-      fontWeight: "600",
-      fontSize: "13px",
-      color: STRIPE_ROLE_COLOURS.textPrimary,
-    },
-  },
-};
 
 /* The face the appearance above names, handed to the iframe that has to render it. Naming
    'Inter' in `variables.fontFamily` is only a request: the fields are a cross-origin document,
@@ -629,6 +583,7 @@ export default function BillingSheet({
   // succeeded and the payer is looking at the confirmation rather than either form.
   const [saved, setSaved] = useState<{ card: PaymentMethod; isDefault: boolean } | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const appearance = useStripeAppearance(sheetAppearance);
 
   /* Read the wallet, on open.
    *
@@ -923,7 +878,7 @@ export default function BillingSheet({
                   stripe={stripePromise}
                   options={{
                     clientSecret: intent.client_secret,
-                    appearance: STRIPE_APPEARANCE,
+                    appearance,
                     fonts: STRIPE_FONTS,
                   }}
                 >

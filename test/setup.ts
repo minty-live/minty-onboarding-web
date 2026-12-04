@@ -6,8 +6,15 @@
 // rather than as a setup error.
 
 import "@testing-library/jest-dom/vitest";
+import { installLightRoles } from "@minty/shared/testingColorRoles";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, beforeEach } from "vitest";
+
+// What the browser does with colors.css: the Light roles on <html> and a Light device, so the
+// billing sheet's Stripe appearance (read from the live roles) is built as in a page.
+beforeEach(() => {
+  installLightRoles();
+});
 
 // jsdom implements no ResizeObserver, and Stepper constructs one on mount to drive
 // its label marquee. A no-op stub rather than a real implementation on purpose: the

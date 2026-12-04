@@ -24,11 +24,6 @@ const ALLOWED: Record<string, { region: RegExp | null; why: string }> = {
     why: "the card networks' own brand colours (Visa navy, Mastercard red/orange...)",
   },
   "components/Confetti.tsx": { region: null, why: "the celebration's decorative confetti" },
-  "components/BillingSheet.tsx": {
-    // Stripe's Elements iframe cannot read our CSS variables: the role values are written out once.
-    region: /const STRIPE_ROLE_COLOURS = \{[\s\S]*?\} as const;/,
-    why: "Stripe's appearance needs literal colours; one constant names the role of each",
-  },
 };
 
 const PALETTE =
@@ -158,5 +153,21 @@ describe("one palette: app/globals.css", () => {
   it("fills the side menu's done and active step circles in Minty Action (owner, 2026-11-18)", () => {
     const block = css.slice(css.indexOf(".pc-side-item.done .substep-circle {"));
     expect(block.slice(0, block.indexOf("}"))).toContain("background: var(--color-action-tick)");
+  });
+
+  // Dark follows the device from launch (owner, 2026-12-04): a hex, a white wash or a `--minty-*`
+  // primitive is the same in both themes, so it stays light on a dark page. Shadows keep their
+  // rgba (a dark shadow is harmless on dark); a data URI writes its colour as %23, not #.
+  it("binds every colour to a role, so it follows Dark", () => {
+    // the active step's white gloss is a shadow ON the Minty Action fill, the same in both themes
+    const withoutShadows = css.replace(/box-shadow:[^;]*;/g, "");
+    const offences = [
+      ...(css.match(/#[0-9a-f]{3,8}\b/g) ?? []),
+      ...(withoutShadows.match(/rgba?\(\s*255[ ,]+255[ ,]+255\b[^)]*\)/g) ?? []),
+      ...(css.match(/:\s*white\b|\bwhite\s*;/g) ?? []),
+      ...(css.match(/var\(--minty-[a-z0-9-]+\)/g) ?? []),
+      ...(css.match(/prefers-color-scheme/g) ?? []),
+    ];
+    expect(offences).toEqual([]);
   });
 });

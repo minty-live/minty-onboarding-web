@@ -217,7 +217,7 @@ textarea {
   display: none;
 }
 .step.done {
-  background: var(--minty-brand-100);
+  background: var(--color-tint-teal-bg);
   color: var(--color-text-link);
 }
 .step.done .num {
@@ -228,10 +228,10 @@ textarea {
   color: var(--color-text-link);
 }
 .step.done:hover:not(.locked):not(.not-clickable) {
-  background: var(--minty-brand-200);
+  background: var(--color-tint-teal-line);
 }
 .step.active {
-  color: var(--minty-brand-950);
+  color: var(--color-action-primary-ink);
   background: var(--color-action-primary);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
@@ -246,7 +246,7 @@ textarea {
 .step.active:hover,
 .step.active:focus,
 .step.active:active {
-  color: var(--minty-brand-950);
+  color: var(--color-action-primary-ink);
   background: var(--color-action-primary);
   filter: none;
   transform: none;
@@ -272,11 +272,11 @@ textarea {
 }
 .step.active .num {
   background: transparent;
-  color: var(--minty-brand-950);
+  color: var(--color-action-primary-ink);
   box-shadow: none;
 }
 .step.active .label {
-  color: var(--minty-brand-950);
+  color: var(--color-action-primary-ink);
   font-weight: 600;
 }
 .step .label {
@@ -4344,26 +4344,26 @@ textarea {
     box-shadow 0.15s ease;
 }
 .acs-biz.is-fnb {
-  --biz-bg: #fbf1e8;
-  --biz-line: #f1dfcf;
-  --biz-ink: #e8833a;
+  --biz-bg: var(--color-tint-orange-wash);
+  --biz-line: var(--color-tint-orange-line);
+  --biz-ink: var(--color-tint-orange-ink);
 }
 .acs-biz.is-retail {
   --biz-bg: var(--color-state-selected);
-  --biz-line: var(--minty-brand-200);
+  --biz-line: var(--color-tint-teal-line);
   --biz-ink: var(--color-text-link);
   --biz-art: 189px;
 }
 .acs-biz.is-service {
-  --biz-bg: #f0edf8;
-  --biz-line: #ddd7ef;
-  --biz-ink: #7b61c9;
+  --biz-bg: var(--color-tint-purple-wash);
+  --biz-line: var(--color-tint-purple-line);
+  --biz-ink: var(--color-tint-purple-ink);
   --biz-art: 181px;
 }
 .acs-biz.is-general {
-  --biz-bg: #eaf1f8;
-  --biz-line: #d3e2f0;
-  --biz-ink: #3b7dd8;
+  --biz-bg: var(--color-tint-blue-wash);
+  --biz-line: var(--color-tint-blue-line);
+  --biz-ink: var(--color-tint-blue-ink);
   --biz-art: 185px;
 }
 .acs-biz:hover {
@@ -4530,13 +4530,13 @@ textarea {
   width: 52px;
   height: 52px;
   border-radius: 26px;
-  background: #fde8e8;
+  background: var(--color-tint-red-bg);
 }
 .acs-coa-icon.is-delivery {
-  background: #e4eefd;
+  background: var(--color-tint-blue-bg);
 }
 .acs-coa-icon.is-other-income {
-  background: #fef3c7;
+  background: var(--color-tint-yellow-bg);
 }
 .acs-coa-icon img {
   display: block;
@@ -4675,7 +4675,7 @@ textarea {
   font-weight: 600;
   color: var(--color-text-link);
   background: var(--color-state-selected);
-  border: 1.5px dashed var(--minty-brand-200);
+  border: 1.5px dashed var(--color-tint-teal-line);
   border-radius: 16px;
 }
 .acs-add .acs-coa-plus {
@@ -4686,7 +4686,7 @@ textarea {
   width: 44px;
   height: 44px;
   border-radius: 22px;
-  background: var(--minty-brand-100);
+  background: var(--color-tint-teal-bg);
   font-size: 24px;
   font-weight: 500;
   line-height: 1;
@@ -4899,7 +4899,7 @@ textarea {
   width: 60px;
   height: 60px;
   border-radius: 30px;
-  background: #e7e9fb;
+  background: var(--color-tint-indigo-bg);
 }
 .acs-exp-icon img {
   display: block;
@@ -4908,28 +4908,28 @@ textarea {
 }
 .acs-exp-icon.is-products,
 .acs-exp-icon.is-repairs {
-  background: #feeedc;
+  background: var(--color-tint-orange-bg);
 }
 .acs-exp-icon.is-packaging {
-  background: #fbf0dc;
+  background: var(--color-tint-sand-bg);
 }
 .acs-exp-icon.is-staff {
-  background: #eee9fc;
+  background: var(--color-tint-purple-bg);
 }
 .acs-exp-icon.is-rent {
-  background: #e4eefd;
+  background: var(--color-tint-blue-bg);
 }
 .acs-exp-icon.is-utilities {
-  background: #fef3c7;
+  background: var(--color-tint-yellow-bg);
 }
 .acs-exp-icon.is-cleaning {
-  background: var(--minty-brand-100);
+  background: var(--color-tint-teal-bg);
 }
 .acs-exp-icon.is-delivery {
-  background: var(--minty-brand-100);
+  background: var(--color-tint-teal-bg);
 }
 .acs-exp-icon.is-marketing {
-  background: #fce7ef;
+  background: var(--color-tint-pink-bg);
 }
 /* A sheet account's own icon (Figma 4.4, 2026-11-18): the picture carries its circle */
 .acs-exp-icon.is-art {
@@ -4981,7 +4981,7 @@ textarea {
   font-weight: 600;
   color: var(--color-text-link);
   background: var(--color-state-selected);
-  border: 1.5px dashed var(--minty-brand-200);
+  border: 1.5px dashed var(--color-tint-teal-line);
   border-radius: 16px;
 }
 .acs-add.acs-exp-add .acs-exp-add-label {
@@ -5003,7 +5003,7 @@ textarea {
   margin-bottom: 12px;
   padding: 16px 20px;
   background: var(--color-state-selected);
-  border: 1px solid var(--minty-brand-200);
+  border: 1px solid var(--color-tint-teal-line);
   border-radius: 12px;
 }
 .acs-ready.is-warn {
@@ -5078,19 +5078,19 @@ textarea {
   width: 56px;
   height: 56px;
   border-radius: 28px;
-  background: #e4eefd;
+  background: var(--color-tint-blue-bg);
 }
 .acs-role-icon.is-bank {
-  background: var(--minty-brand-100);
+  background: var(--color-tint-teal-bg);
 }
 .acs-role-icon.is-cash_sale {
   background: var(--color-status-success-bg);
 }
 .acs-role-icon.is-discrepancy {
-  background: #fef3c7;
+  background: var(--color-tint-yellow-bg);
 }
 .acs-role-icon.is-director {
-  background: #eee9fc;
+  background: var(--color-tint-purple-bg);
 }
 .acs-role-icon img {
   display: block;
@@ -5619,12 +5619,12 @@ textarea {
   color: var(--color-status-success-ink);
 }
 .acs-sa.is-electronic .acs-sa-badge {
-  background: #e4eefd;
-  color: #3b7dd8;
+  background: var(--color-tint-blue-bg);
+  color: var(--color-tint-blue-ink);
 }
 .acs-sa.is-delivery .acs-sa-badge {
-  background: #feeedc;
-  color: #e8833a;
+  background: var(--color-tint-orange-bg);
+  color: var(--color-tint-orange-ink);
 }
 .acs-sa:not(.is-on) .acs-sa-badge {
   filter: grayscale(1);
@@ -5809,12 +5809,12 @@ textarea {
   width: 40px;
   height: 40px;
   border-radius: 20px;
-  background: #e4eefd;
-  color: #3b7dd8;
+  background: var(--color-tint-blue-bg);
+  color: var(--color-tint-blue-ink);
 }
 .is-delivery > .pc-method-head .pc-method-badge {
-  background: #feeedc;
-  color: #e8833a;
+  background: var(--color-tint-orange-bg);
+  color: var(--color-tint-orange-ink);
 }
 .pc-method-badge.is-cash {
   background: var(--color-status-success-bg);
