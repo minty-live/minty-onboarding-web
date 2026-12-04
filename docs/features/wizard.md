@@ -548,7 +548,8 @@ same dialog, so change both or neither.
 
 The cat at the bottom right of the wizard (owner, 2026-11-05), mounted in
 `components/ui/SidebarShell.tsx`. Its "Talk to Minty" chat posts through minty-onboarding-api's
-`POST /api/onboarding/me/contact` proxy (`lib/profileApi.ts` `sendContact`; Flask's CORS does not
-admit this origin) to Flask's `/api/me/contact`, which mails `CONTACT_EMAIL` with the person as
-Reply-To. Before "All Set" no company is sent (the host names none). Tested in
+`POST /api/onboarding/me/contact` proxy (`lib/profileApi.ts` `sendContact`; accounts-api's CORS
+does not admit this origin) to accounts-api's `/api/me/contact`, which mails `CONTACT_EMAIL` with
+the person as Reply-To. Since `@minty/shared` v0.49 the body is a multipart form
+(`contactFormData`) carrying up to 5 attached files (user, 2026-12-04); the proxy passes them on. Before "All Set" no company is sent (the host names none). Tested in
 `components/ui/__tests__/ContactLauncher.test.tsx`; `/contact/minty-cat.webp` is in `public/`.

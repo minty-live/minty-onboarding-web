@@ -14,7 +14,7 @@
  * whenever `api` / `load` change identity.
  */
 
-import type { ContactMessage, ContactReceipt } from "@minty/shared/contact";
+import { contactFormData, type ContactMessage, type ContactReceipt } from "@minty/shared/contact";
 import type { Profile, ProfileApi, ProfileChanges, SubscriptionsList } from "@minty/shared/profile";
 
 import { sidebarHost } from "@/components/ui/sidebarHost";
@@ -33,7 +33,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await onboardingFetch(urlFor(path), {
     ...init,
     headers: {
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      // a form (the chat's files) gets its Content-Type, with the boundary, from the browser
+      ...(typeof init.body === "string" ? { "Content-Type": "application/json" } : {}),
       Authorization: `Bearer ${sidebarHost.currentToken()}`,
     },
   });
@@ -81,6 +82,7 @@ export const loadMyEmail = async (): Promise<string | null> =>
 
 export const loadContactEmail = loadMyEmail;
 
-/** The chat's message; Flask checks it and answers `{sent, reply_to}`. */
+/** The chat's message, a form with any attached files (v0.49); accounts-api checks it and answers
+ * `{sent, reply_to}`. */
 export const sendContact = (message: ContactMessage): Promise<ContactReceipt> =>
-  call<ContactReceipt>(CONTACT, { method: "POST", body: JSON.stringify(message) });
+  call<ContactReceipt>(CONTACT, { method: "POST", body: contactFormData(message) });
