@@ -501,9 +501,14 @@ refused submit (`showErrors`):
   Add the company name to continue._, _The country is still empty. Choose the company's country
   to continue._, _The currency is still empty. Choose the company's currency to continue._ -
   and its message clears the moment the field has a value;
-- one problem moves focus to that field; two or more show `components/steps/ErrorSummary.tsx`
-  (`.error-summary`, a copy of minty-payment-request-web's Part 15.3 summary in this app's
-  tokens) at the top of the form, which takes focus and links to each field;
+- focus moves to the first problem's field (`focusField` in `components/MintySelect.tsx`), which
+  reads its message through `aria-describedby`; a Country/Currency select is focused with its
+  list CLOSED, so the list does not cover the lines below (tabbing in or clicking still opens it).
+  There is no summary box at the top (owner, 2026-12-04: it repeated the lines under the fields;
+  the business-type and account forms in Accounting setup dropped it too);
+- every message line in the app (`.field-required`, `.billing-fielderror`,
+  `.mselect-create-error`) is 12px, regular weight, danger ink, with no `*` in front - the same as
+  minty-payment-request-web's (owner, 2026-12-04);
 - each label carries the red `*` and a screen-reader-only _(required)_ (`.sr-only`), the control
   `aria-required` (`MintySelect` now takes `id` and `ariaDescribedBy` for the label and message);
 - Save & Exit is never blocked by them (its save is best-effort; an entity the API refuses is

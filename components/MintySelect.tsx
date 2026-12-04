@@ -31,11 +31,24 @@ type MintySelectProps = {
   valueLabel?: (opt: { value: string; label: string }) => string;
   /** The field's accessible name, for a select that has no visible label of its own. */
   ariaLabel?: string;
-  /** The control's id, so a visible `<label htmlFor>` names it and an error summary can focus it. */
+  /** The control's id, so a visible `<label htmlFor>` names it and a refused submit can focus it. */
   id?: string;
   /** The id of the message that explains the field (its refused-submit message). */
   ariaDescribedBy?: string;
 };
+
+/**
+ * Focus a field by id for a refused submit (owner, 2026-12-04): the cursor goes to the first
+ * problem, and a searchable MintySelect stays CLOSED, so its list does not cover the error lines
+ * under the fields below. Tabbing in or clicking still opens it.
+ */
+export function focusField(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.dataset.quietFocus = "1";
+  el.focus();
+  delete el.dataset.quietFocus;
+}
 
 export default function MintySelect({
   value,
@@ -243,7 +256,7 @@ export default function MintySelect({
             autoComplete="off"
             aria-haspopup="listbox"
             aria-expanded={open}
-            onFocus={() => !disabled && setOpen(true)}
+            onFocus={(e) => !disabled && !e.currentTarget.dataset.quietFocus && setOpen(true)}
             onChange={(e) => {
               setQuery(e.target.value);
               setOpen(true);

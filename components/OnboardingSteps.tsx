@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, useCallback, type CSSProperties } from "re
 import { useAmountInput } from "@minty/shared/amountInput";
 import AutofillButton from "./AutofillButton";
 import Icon from "./Icon";
-import MintySelect from "./MintySelect";
+import MintySelect, { focusField } from "./MintySelect";
 import PhoneField, { phoneFieldError } from "./PhoneField";
 import MintyDatePicker from "./MintyDatePicker";
 import Confetti, { type BurstOrigin } from "./Confetti";
@@ -36,7 +36,6 @@ import { SaveExitLink, StepNav } from "./steps/StepChrome";
 import InfoBox from "./steps/InfoBox";
 import AddAccountDialog from "./steps/AddAccountDialog";
 import { OpeningVideoLink } from "./steps/OpeningVideo";
-import { ErrorSummary, type SummaryItem } from "./steps/ErrorSummary";
 import {
   MODULES,
   ModuleSubscriptionSummary,
@@ -81,10 +80,6 @@ export function StepCreateEntity({
   // blur (like the phone's) or a press of Save & Next; from then on it follows the typing.
   const [emailTouched, setEmailTouched] = useState(false);
   const emailShown = emailTouched && !emailOk;
-  const emailProblem: SummaryItem = {
-    fieldId: "entity-email",
-    message: "That email address doesn't look right.",
-  };
   // entities.name holds 100; the API refuses more (NAME_MAX). Said as it is typed.
   const nameTooLong = s.name.trim().length > NAME_MAX;
   const [dial, setDial] = useState<DialCountry[]>([]);
@@ -102,10 +97,10 @@ export function StepCreateEntity({
       : "";
   const [saving, setSaving] = useState(false);
   // Set by a refused Save & Next; the fields turn red and say so only from then on, and each
-  // message clears the moment its field has a value. `attempt` re-focuses the summary.
+  // message clears the moment its field has a value. No summary at the top (owner, 2026-12-04):
+  // the lines under the fields say it, and focus goes to the first one.
   const [showErrors, setShowErrors] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const missing: SummaryItem[] = [
+  const missing: { fieldId: string; message: string }[] = [
     {
       empty: s.name.trim() === "",
       fieldId: "entity-name",
@@ -125,8 +120,6 @@ export function StepCreateEntity({
     .filter((f) => f.empty)
     .map(({ fieldId, message }) => ({ fieldId, message }));
   const shownMissing = showErrors ? missing : [];
-  // The summary lists the email too once a refused submit has shown its message.
-  const shownProblems = showErrors && emailShown ? [...shownMissing, emailProblem] : shownMissing;
   const messageFor = (fieldId: string) => shownMissing.find((f) => f.fieldId === fieldId);
   const toast = useToast();
   // Country / currency options come from the backend registries
@@ -244,16 +237,13 @@ export function StepCreateEntity({
 
   const handleNext = async () => {
     if (!canNext || saving) return;
-    const problems = emailOk ? missing : [...missing, emailProblem];
+    const problems = [...missing.map((f) => f.fieldId), ...(emailOk ? [] : ["entity-email"])];
     if (problems.length > 0) {
       setShowErrors(true);
       if (!emailOk) setEmailTouched(true);
-      setAttempt((n) => n + 1);
-      // One problem: focus that field. Two or more: the summary takes focus (ErrorSummary).
-      if (problems.length === 1) {
-        const fieldId = problems[0].fieldId;
-        requestAnimationFrame(() => document.getElementById(fieldId)?.focus());
-      }
+      // Focus goes to the first problem's field; its message is read through aria-describedby.
+      const fieldId = problems[0];
+      requestAnimationFrame(() => focusField(fieldId));
       return;
     }
     setShowErrors(false);
@@ -281,7 +271,6 @@ export function StepCreateEntity({
         <h2>Basic Information</h2>
         <p>Let&apos;s start by creating your first entity.</p>
       </div>
-      <ErrorSummary items={shownProblems} attempt={attempt} />
       {currencyLocked && (
         <InfoBox id="entity-currency-locked">
           Xero is connected, so the currency stays the same as Xero&apos;s. To change it, disconnect
@@ -408,7 +397,7 @@ export function StepCreateEntity({
           )}
           {emailShown && (
             <div className="field-required" id="entity-email-error">
-              {emailProblem.message}
+              That email address doesn&apos;t look right.
             </div>
           )}
         </div>

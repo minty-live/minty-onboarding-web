@@ -3,7 +3,8 @@
 // Since 2026-10-19 (owner) a new company starts EMPTY, the way the phone's code picker does:
 // no Country, no Currency. Both are required. Save & Next is never disabled for an empty
 // required field; pressing it is a refused submit that marks the fields red and says what is
-// missing -- one problem focuses its field, two or more put a focused summary at the top.
+// missing under each field, and focus goes to the first problem's field. No summary at the
+// top (owner, 2026-12-04: it repeated the lines under the fields).
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -144,30 +145,23 @@ describe("StepCreateEntity -- empty on load", () => {
 });
 
 describe("StepCreateEntity -- a refused Save & Next", () => {
-  it("with only a name: both messages, red selects, and a focused summary linking to each", async () => {
-    const { byId, submitEntity, next } = renderStep();
+  it("with only a name: both messages, red selects, no summary, focus on the first", async () => {
+    const { byId, container, submitEntity, next } = renderStep();
     await userEvent.type(byId("entity-name"), "Acme Ltd");
     await userEvent.click(saveNext());
 
     expect(submitEntity).not.toHaveBeenCalled();
     expect(next).not.toHaveBeenCalled();
-    const summary = screen.getByRole("alert");
-    await waitFor(() => expect(summary).toHaveFocus());
-    const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      "#entity-country",
-      "#entity-currency",
-    ]);
-    expect(links.map((a) => a.textContent)).toEqual([COUNTRY_MSG, CURRENCY_MSG]);
+    expect(container.querySelector(".error-summary")).toBeNull();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    await waitFor(() => expect(byId("entity-country")).toHaveFocus());
+    // Focused but closed: an open list would cover the currency's message below it.
+    expect(byId("entity-country")).toHaveAttribute("aria-expanded", "false");
     expect(byId("entity-country-error")).toHaveTextContent(COUNTRY_MSG);
     expect(byId("entity-currency-error")).toHaveTextContent(CURRENCY_MSG);
     expect(byId("entity-country")).toHaveAttribute("aria-invalid", "true");
     expect(byId("entity-name")).not.toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByText(NAME_MSG)).not.toBeInTheDocument();
-
-    // A summary link moves focus to its field.
-    await userEvent.click(links[1]);
-    expect(byId("entity-currency")).toHaveFocus();
   });
 
   it("with one field missing: no summary, and focus goes to that field", async () => {
@@ -185,11 +179,11 @@ describe("StepCreateEntity -- a refused Save & Next", () => {
   it("clears each message as soon as its field has a value", async () => {
     const { byId, container } = renderStep();
     await userEvent.click(saveNext());
-    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(container.querySelectorAll(".field-required")).toHaveLength(3);
 
     await userEvent.type(byId("entity-name"), "A");
     expect(screen.queryByText(NAME_MSG, { selector: ".field-required" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(container.querySelectorAll(".field-required")).toHaveLength(2);
 
     await chooseCountry(byId, "Singapore");
     expect(container.querySelector(".field-error")).toBeNull();
@@ -308,21 +302,16 @@ describe("StepCreateEntity -- a badly shaped business email", () => {
     expect(fireEvent.mouseDown(saveNext())).toBe(false); // default prevented
   });
 
-  it("joins the summary when other fields are missing too", async () => {
-    const { byId } = renderStep();
+  it("shows with the other missing fields, focus on the first problem", async () => {
+    const { byId, container } = renderStep();
     await userEvent.type(byId("entity-name"), "Acme Ltd");
     await userEvent.type(emailInput(), "bob@acme");
     await userEvent.click(saveNext());
 
-    const summary = screen.getByRole("alert");
-    await waitFor(() => expect(summary).toHaveFocus());
-    const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      "#entity-country",
-      "#entity-currency",
-      "#entity-email",
-    ]);
-    expect(links[2]).toHaveTextContent(EMAIL_MSG);
+    expect(container.querySelector(".error-summary")).toBeNull();
+    await waitFor(() => expect(byId("entity-country")).toHaveFocus());
+    expect(byId("entity-country-error")).toHaveTextContent(COUNTRY_MSG);
+    expect(byId("entity-currency-error")).toHaveTextContent(CURRENCY_MSG);
     expect(byId("entity-email-error")).toHaveTextContent(EMAIL_MSG);
   });
 

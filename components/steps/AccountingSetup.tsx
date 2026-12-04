@@ -14,10 +14,9 @@ import AutofillButton from "../AutofillButton";
 import InfoBox from "./InfoBox";
 import { ConfirmDialog } from "../ConfirmDialog";
 import Icon from "../Icon";
-import MintySelect from "../MintySelect";
+import MintySelect, { focusField } from "../MintySelect";
 import { StepConnectXero } from "../OnboardingSteps";
 import { useToast } from "../Toast";
-import { ErrorSummary, type SummaryItem } from "./ErrorSummary";
 import { SaveExitLink } from "./StepChrome";
 import {
   accountingApi,
@@ -688,6 +687,9 @@ function SalesAccountsScreen({
 
 // ---- 4.2 ----------------------------------------------------------------------------------------
 
+/** A refused save's problem: its message shows under the field, and focus goes to the first. */
+type Problem = { fieldId: string; message: string };
+
 function BusinessScreen({
   initial,
   nav,
@@ -708,7 +710,7 @@ function BusinessScreen({
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
 
-  const problems: SummaryItem[] = [
+  const problems: Problem[] = [
     ...(business
       ? []
       : [
@@ -724,7 +726,7 @@ function BusinessScreen({
   const save = async () => {
     if (problems.length) {
       setAttempt((a) => a + 1);
-      if (problems.length === 1) document.getElementById(problems[0].fieldId)?.focus();
+      focusField(problems[0].fieldId);
       return;
     }
     setSaving(true);
@@ -748,7 +750,6 @@ function BusinessScreen({
         We&apos;ll suggest accounts for your industry on the next screens. Nothing is added until
         you press Auto Fill. You can change your business type or any account later in Settings.
       </InfoBox>
-      <ErrorSummary items={shown} attempt={attempt} />
 
       {/* Figma 348:1135: a picture card per business type, the heading asks the question */}
       <fieldset className={"acs-fieldset" + (messageFor("acs-business") ? " field-error" : "")}>
@@ -900,18 +901,13 @@ export function AccountForm({
   const messages = { ...(attempt > 0 ? empty : {}), ...live, ...server };
 
   const fieldId = (f: string) => `${idPrefix}-${f}`;
-  const summary: SummaryItem[] = Object.entries(messages).map(([f, m]) => ({
-    fieldId: fieldId(f),
-    message: m,
-  }));
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const problems = { ...empty, ...live };
     if (Object.keys(problems).length) {
       setAttempt((a) => a + 1);
-      if (Object.keys(problems).length === 1)
-        document.getElementById(fieldId(Object.keys(problems)[0]))?.focus();
+      focusField(fieldId(Object.keys(problems)[0]));
       return;
     }
     setSaving(true);
@@ -921,14 +917,13 @@ export function AccountForm({
       setServer(answer.fields);
       setAttempt((a) => a + 1);
       const first = Object.keys(answer.fields)[0];
-      if (first) document.getElementById(fieldId(first))?.focus();
+      if (first) focusField(fieldId(first));
     }
   };
 
   return (
     <form className="acs-form" onSubmit={submit} noValidate>
       {title ? <p className="acs-form-title">{title}</p> : null}
-      <ErrorSummary items={summary} attempt={attempt} />
       <div className="acs-form-row">
         <div className={"field" + (messages.code ? " field-error" : "")}>
           <label htmlFor={fieldId("code")}>
