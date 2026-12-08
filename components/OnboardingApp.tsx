@@ -378,7 +378,9 @@ export default function OnboardingApp() {
         { headers: { Authorization: `Bearer ${resumeToken}` } },
       );
       if (res.ok) payload = await res.json().catch(() => null);
-      // 401/403/404 → fall through to localStorage fallback below.
+      // 401/403/404 → fall through to localStorage fallback below. (A 403 `setup_owner_only` -
+      // a member who did not start this setup - has already sent the browser to the company
+      // list in onboardingFetch; owner, 2026-12-08.)
     } catch {
       /* network error → fall back to localStorage */
     }

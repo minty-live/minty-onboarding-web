@@ -18,6 +18,10 @@
  * person owes Minty's Terms) goes to the hub's acceptance panel - accounts-api's `/entity`, which
  * hands the browser to minty-web's company list - once, and the answer comes back as it is. This
  * app reads it with `@minty/shared/termsOwed` (`isTermsOwed`, `termsPanelUrl`), as every app does.
+ *
+ * A 403 carrying `code: "setup_owner_only"` (owner, 2026-12-08: only the person who started the
+ * setup finishes it) goes to the company list - accounts-api's `/entity` - once, and the answer
+ * comes back as it is: the company is still being set up, and this person is not the one doing it.
  */
 
 import { isTermsOwed, termsPanelUrl } from "@minty/shared/termsOwed";
@@ -56,11 +60,12 @@ export function sessionExpiredLoginUrl(): string {
   return `${FLASK_BASE}/?${new URLSearchParams({ next: back.pathname + back.search }).toString()}`;
 }
 
-let termsPanelSent = false;
+/** Gone to the acceptance panel or the company list already: the browser goes once. */
+let sentAway = false;
 
 /** Test seam: forget that the acceptance panel was gone to. */
 export function _resetTermsPanelForTests() {
-  termsPanelSent = false;
+  sentAway = false;
 }
 
 // The check and the panel's address are @minty/shared's (`termsOwed`, v0.44+), the same as every
@@ -74,11 +79,35 @@ async function owesTerms(res: Response): Promise<boolean> {
   return isTermsOwed(res.status, body);
 }
 
+/** onboarding-api's answer to a member who did not start the company's setup. */
+export const SETUP_OWNER_ONLY = "setup_owner_only";
+
+/** accounts-api's company list (it hands the browser on to minty-web's). */
+export function companyListUrl(): string {
+  return `${FLASK_BASE}/entity`;
+}
+
+async function notTheirSetup(res: Response): Promise<boolean> {
+  if (res.status !== 403) return false;
+  const body: unknown = await res
+    .clone()
+    .json()
+    .catch(() => null);
+  return (body as { code?: unknown } | null)?.code === SETUP_OWNER_ONLY;
+}
+
 export async function onboardingFetch(input: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(input, init);
+  if (await notTheirSetup(res)) {
+    if (!sentAway) {
+      sentAway = true;
+      window.location.href = companyListUrl();
+    }
+    return res;
+  }
   if (await owesTerms(res)) {
-    if (!termsPanelSent) {
-      termsPanelSent = true;
+    if (!sentAway) {
+      sentAway = true;
       window.location.href = termsPanelUrl(FLASK_BASE);
     }
     return res;

@@ -176,10 +176,19 @@ export function fetchBillingStatus(
   );
 }
 
-/** `{client_secret, publishable_key, setup_intent}` for mounting Stripe Elements. */
-export function startCardSetup(token: string | null | undefined): Promise<CardSetup> {
+/**
+ * `{client_secret, publishable_key, setup_intent}` for mounting Stripe Elements.
+ *
+ * Names the company (`entityId`): onboarding-api lets only its subscriber - the person who started
+ * the setup - reach Stripe (known gap 2026-12-08: an invitee was walked through the card step).
+ */
+export function startCardSetup(
+  token: string | null | undefined,
+  entityId: string,
+): Promise<CardSetup> {
   return call<CardSetup>(token, "/api/onboarding/billing/payment-methods/setup-intent", {
     method: "POST",
+    body: { entity_id: entityId },
   });
 }
 
@@ -191,6 +200,7 @@ export function startCardSetup(token: string | null | undefined): Promise<CardSe
  */
 export function confirmCardSetup(
   token: string | null | undefined,
+  entityId: string,
   setupIntent: string,
   makeDefault: boolean,
   account?: BillingAccountChoice | null,
@@ -198,6 +208,7 @@ export function confirmCardSetup(
   return call<BillingAccountsResponse>(token, "/api/onboarding/billing/payment-methods/confirm", {
     method: "POST",
     body: {
+      entity_id: entityId, // only the company's subscriber gets past onboarding-api (see startCardSetup)
       setup_intent: setupIntent,
       make_default: !!makeDefault,
       // The billing account is REQUIRED: a card is only ever saved onto one. `billingGroupId`

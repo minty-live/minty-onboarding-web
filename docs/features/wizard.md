@@ -310,6 +310,11 @@ Delivery list beside its Non-cash list.
   derives its number from a different ordering (modules → Xero → petty cash → bills)
   and using it as the landing step once jumped people straight to _Connect to
   Accounting_. Never make the two orderings one.
+- **Only the person who started the setup finishes it (owner, 2026-12-08).** onboarding-api
+  answers any other member 403 `code: "setup_owner_only"`, on `/state` as on every step. The
+  answer sends the browser to the company list once (`lib/onboardingFetch.ts`, accounts-api's
+  `/entity`), as the Terms refusal does. The two card steps send `entity_id`
+  (`lib/billing.ts`), so only the company's subscriber reaches Stripe.
 - `fresh=1` starts a brand-new company even when an unfinished one exists.
 - **What is typed on the open step is an auto-saved draft (2026-11-20)** - see below. The
   `minty_onboarding_session` blob is unchanged: it stays the `/state`-failure fallback and the

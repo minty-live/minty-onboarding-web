@@ -218,3 +218,44 @@ describe("a refusal for the Terms", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 });
+
+// Only the person who started setup finishes it (owner, 2026-12-08): onboarding-api answers anyone
+// else the company invited with 403 `code: setup_owner_only` - the wizard sends them to the
+// company list (accounts-api's `/entity`), once, and hands the answer back.
+describe("a refusal for someone who did not start the setup", () => {
+  const assign = vi.fn();
+  beforeEach(async () => {
+    (await import("@/lib/onboardingFetch"))._resetTermsPanelForTests();
+    vi.stubGlobal("location", {
+      ...window.location,
+      set href(v: string) {
+        assign(v);
+      },
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    assign.mockReset();
+  });
+
+  it("goes to the company list once", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: "This company is still being set up by the person who started it.",
+              code: "setup_owner_only",
+            }),
+            { status: 403 },
+          ),
+      ),
+    );
+    const init = { headers: { Authorization: "Bearer t" } };
+    expect((await onboardingFetch("http://api/x", init)).status).toBe(403);
+    await onboardingFetch("http://api/y", init);
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith(`${FLASK_BASE}/entity`);
+  });
+});

@@ -673,7 +673,7 @@ export default function BillingSheet({
     let cancelled = false;
     (async () => {
       try {
-        const handle = await startCardSetup(token);
+        const handle = await startCardSetup(token, entityId);
         if (cancelled) return;
         setIntent(handle);
         setStripePromise(stripeFor(handle.publishable_key));
@@ -688,7 +688,7 @@ export default function BillingSheet({
     return () => {
       cancelled = true;
     };
-  }, [adding, intent, methods.length, token]);
+  }, [adding, intent, methods.length, token, entityId]);
 
   /* Which billing account each card sits on, so a row can name the company it invoices.
      A card may sit on SEVERAL accounts — that is the whole point of dropping the old
@@ -758,7 +758,7 @@ export default function BillingSheet({
      * The card is NAMED EXPLICITLY on `authorizeBilling` rather than inferred from the
      * account default. That is unaffected by any of the above and must stay: it is what
      * stops confirming one company from moving another company's billing. */
-    const fresh = await confirmCardSetup(token, setupIntentId, true, account);
+    const fresh = await confirmCardSetup(token, entityId, setupIntentId, true, account);
     await authorizeBilling(token, entityId, paymentMethodId);
 
     // 01-J names the card that was saved, so it is only shown when we can actually say
