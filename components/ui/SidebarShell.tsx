@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 
 import { useToast } from "@/components/Toast";
 import { SidebarProvider } from "@/components/ui/Sidebar";
+// the chat previews an attached PDF through the shared viewer (user, 2026-12-08)
+import "@/lib/filePreview";
 import { loadContactEmail, loadSubscriptions, profileApi, sendContact } from "@/lib/profileApi";
 
 /**

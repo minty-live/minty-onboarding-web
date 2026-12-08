@@ -1,4 +1,4 @@
-// The "Talk to Minty" cat in the wizard: drawn by @minty/shared/contact inside the sidebar shell,
+﻿// The "Talk to Minty" cat in the wizard: drawn by @minty/shared/contact inside the sidebar shell,
 // it sends through minty-onboarding-api's `/api/onboarding/me/contact` proxy (Flask's CORS does
 // not admit this origin) with the wizard's token, and confirms with the app's toast.
 
@@ -34,7 +34,6 @@ async function writeAndSend() {
   await userEvent.click(await screen.findByRole("button", { name: "Bring Minty back" }));
   await userEvent.click(screen.getByRole("menuitem", { name: "Talk to Minty" }));
   const chat = within(screen.getByRole("dialog", { name: "Talk to Minty" }));
-  await userEvent.click(chat.getByRole("button", { name: "Contact Support" }));
   // the chat asks one thing at a time; each is sent as its own answer
   for (const [label, value] of [
     ["Your name", "Olive Vine"],
@@ -45,7 +44,7 @@ async function writeAndSend() {
     await userEvent.click(chat.getByRole("button", { name: "Send answer" }));
   }
   await userEvent.click(chat.getByRole("button", { name: "Getting started" }));
-  await userEvent.type(chat.getByLabelText("Your message"), "Which plan fits a café?");
+  await userEvent.type(chat.getByLabelText("Your message"), "Which plan fits a cafÃ©?");
   await userEvent.click(chat.getByRole("button", { name: "Send answer" }));
   await userEvent.click(chat.getByRole("button", { name: "Send" }));
   return chat;
@@ -92,12 +91,12 @@ describe("the Minty cat in onboarding", () => {
       email: "olive@test.com",
       company: "Olive Tree Cafe",
       topic: "Getting started",
-      message: "Which plan fits a café?",
+      message: "Which plan fits a cafÃ©?",
       app: "minty-onboarding-web",
     });
   });
 
-  it("offers the account's email, read through the profile proxy only once Contact Support opens", async () => {
+  it("offers the account's email, read through the profile proxy only once the chat opens", async () => {
     fetchMock.mockImplementation((input) =>
       json(
         String(input).includes("/api/onboarding/me/profile")
@@ -108,12 +107,11 @@ describe("the Minty cat in onboarding", () => {
     show();
     // the cat starts tucked; its tab brings it back with the pop-up open (@minty/shared v0.18)
     await userEvent.click(await screen.findByRole("button", { name: "Bring Minty back" }));
+    // the wizard reads nothing for the chat until it opens
+    expect(fetchMock).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("menuitem", { name: "Talk to Minty" }));
     const chat = within(screen.getByRole("dialog", { name: "Talk to Minty" }));
-    // the wizard reads nothing for the chat until it is needed
-    expect(fetchMock).not.toHaveBeenCalled();
 
-    await userEvent.click(chat.getByRole("button", { name: "Contact Support" }));
     await userEvent.click(chat.getByRole("button", { name: "Ann Lee" }));
     await userEvent.click(await chat.findByRole("button", { name: "ann@example.com" }));
     expect(chat.getByText("Which company is this about?")).toBeInTheDocument();

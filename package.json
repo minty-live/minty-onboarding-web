@@ -18,10 +18,11 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@minty/shared": "github:minty-live/minty-shared-ts#v0.55",
+    "@minty/shared": "github:minty-live/minty-shared-ts#v0.56",
     "@stripe/react-stripe-js": "^6.8.1",
     "@stripe/stripe-js": "^9.13.0",
     "next": "16.4.6",
+    "pdfjs-dist": "^4.10.38",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

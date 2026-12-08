@@ -51,3 +51,6 @@ next-env.d.ts
 
 # Claude Code per-checkout scratch (settings.local.json holds one machine's permission rules)
 .claude/
+
+# pdf.js assets copied from node_modules/pdfjs-dist by next.config.ts on every start
+/public/pdfjs/

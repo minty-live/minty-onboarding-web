@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+import { copyPdfjsAssets } from "@minty/shared/next";
+
 import { FLASK_BASE } from "./lib/flaskBase";
+
+// pdf.js's worker, cMaps and fonts into /public/pdfjs (gitignored), served same-origin for the
+// chat's preview of an attached PDF (@minty/shared/pdfPreview, user 2026-12-08). Here because
+// Node evaluates this file at the start of dev and build.
+copyPdfjsAssets();
 
 /**
  * Sent with every response (the URL security round, 2026-10-05). Same values in minty-web,
