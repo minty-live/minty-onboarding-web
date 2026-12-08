@@ -168,7 +168,7 @@ test("walks from Connect to All Set and finalizes the disposable entity", async 
     await expect(page.locator(".allset-facts")).toBeVisible();
     await expect(page.locator(".allset-facts")).toContainText("trial has started");
     await expect(page.getByRole("button", { name: "Add Payment Now" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Go to entity list" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Done", exact: true })).toBeEnabled();
 
     // And the row agrees: the real finalize ran.
     const after = await readState(request, creds);

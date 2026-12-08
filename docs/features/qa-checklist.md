@@ -223,7 +223,7 @@ pettycashv3.entity_cash_setting WHERE entity_id = '<id>';` — one row per activ
 ## All Set (step 9) and finalize
 
 - [ ] On a **successful** finalize, the saved session (`localStorage`/`sessionStorage`) is
-      cleared and _Go to entity list_ leaves cleanly.
+      cleared and _Done_ leaves cleanly.
 - [ ] On a **failed** finalize (e.g. a 502) or a network error, the session is **not**
       cleared — reloading lands back on All Set, not back at step 1.
 - [ ] The failure message reads "Your N-day \<module\> trial hasn't started yet.", shows the
@@ -232,7 +232,7 @@ pettycashv3.entity_cash_setting WHERE entity_id = '<id>';` — one row per activ
 - [ ] _Try again_ re-runs the same commit (opening balance + `/finalize`) rather than
       restarting the wizard.
 - [ ] _Add Payment Now_ and the payment nudge stay hidden until a trial actually exists.
-- [ ] _Go to entity list_ is disabled while a retry is in flight, not clickable mid-request.
+- [ ] _Done_ is disabled while a retry is in flight, not clickable mid-request.
 - [ ] **DB:** `SELECT status FROM pettycashv3.entities WHERE id = '<id>';` flips to
       `connected`/`disconnected` only on a successful finalize — stays `onboarding` after a
       failed one (reload-and-retry depends on this).

@@ -2629,8 +2629,8 @@ export function StepInvite({
  * THIS SCREEN COMMITS ONBOARDING, which is new and is the whole reason it can say what it
  * says. The frame states the trial HAS STARTED and names the day it ends; that was
  * unprintable while the trials only began as the payer left, so `completeOnboarding()`
- * now runs on arrival and hands back the committed `trial_end`. "Go to entity list" is
- * afterwards only a redirect.
+ * now runs on arrival and hands back the committed `trial_end`. "Done" (it was "Go to
+ * entity list" until the user, 2026-12-08) is afterwards only a redirect to the entity list.
  *
  * Nothing here predicts. If the date does not come back the row is dropped rather than
  * filled with today + 30 — a wrong date about billing is worse than a missing one.
@@ -2900,7 +2900,7 @@ export function StepAllSet({
             onClick={exitToEntityList}
             disabled={committing || retrying}
           >
-            Go to entity list <Icon.Arrow />
+            Done
           </button>
         </div>
       ) : null}

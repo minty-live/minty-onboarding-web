@@ -373,7 +373,7 @@ buttons) do.
 Reaching step 9 runs `completeOnboarding()`: it submits the opening balance and posts
 `/finalize`, which flips the company from `onboarding` to `connected`/`disconnected` and
 starts the trials (minty-onboarding-api → minty-subscription-api `trials/start`, 2026-10-06);
-the screen itself commits nothing, and _Go to entity list_ leaves.
+the screen itself commits nothing, and _Done_ leaves.
 
 **The trials have no subscriber** (the user, 2026-10-08). Starting a trial is free and
 commits nobody, so finalize establishes no payer for the company. The wizard's one door onto
@@ -397,7 +397,7 @@ reload after a failure lands back on All Set and finishes. On failure `StepAllSe
 (`role="alert"`, `.billing-error`; no toast), and its primary button is _Try again_ (it
 re-runs the commit and replaces `commit.current`, so the billing sheet's `onDone` still
 awaits it). _Add Payment Now_ and the payment nudge stay hidden until the trial exists;
-_Go to entity list_ stays available (disabled while a retry is in flight).
+_Done_ stays available (disabled while a retry is in flight).
 
 **Never navigate a test straight to step 9**
 (`e2e/README.md`, `land()` in `e2e/onboardingApi.ts` refuses it); `walk.spec.ts` reaches it
