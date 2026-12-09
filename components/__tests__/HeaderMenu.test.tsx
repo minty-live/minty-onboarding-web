@@ -71,7 +71,9 @@ afterEach(() => {
 describe("the header's menu", () => {
   it("opens the shared menu with the person, the entity list, subscriptions and Logout", async () => {
     const nav = await openMenu(false);
-    expect(within(nav).getByRole("button", { name: "Ann Lee, My Profile" })).toBeInTheDocument();
+    // the person as plain text while My Profile is switched off (the user, 2026-12-09)
+    expect(within(nav).getAllByText("Ann Lee").length).toBeGreaterThan(0);
+    expect(within(nav).queryByRole("button", { name: /My Profile/ })).toBeNull();
     expect(within(nav).getByRole("link", { name: /Select Entity/ })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: /Manage subscriptions/ })).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: /Logout/ })).toBeInTheDocument();
@@ -92,7 +94,9 @@ describe("the header's menu", () => {
   });
 });
 
-describe("My Profile opens in the sidebar", () => {
+// My Profile is switched off for now (the user, 2026-12-09; MY_PROFILE_ON in
+// components/ui/SidebarShell.tsx): these come back with it.
+describe.skip("My Profile opens in the sidebar", () => {
   it("from the menu's name", async () => {
     const nav = await openMenu(false);
     await userEvent.click(within(nav).getByRole("button", { name: "Ann Lee, My Profile" }));

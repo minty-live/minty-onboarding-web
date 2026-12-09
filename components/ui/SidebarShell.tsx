@@ -18,6 +18,11 @@ import { loadContactEmail, loadSubscriptions, profileApi, sendContact } from "@/
  * "Talk to Minty" message the same way, and reads the person's email for its one-tap answer only
  * when Contact Support opens (`loadContactEmail`).
  */
+// My Profile is switched off for now (the user, 2026-12-09): with no profile slot the
+// sidebar draws the person as plain text and the header's initials go to Select Entity
+// (@minty/shared's no-slot path). Set to true to bring both doors back.
+const MY_PROFILE_ON = false;
+
 export function SidebarShell({ children }: { children: ReactNode }) {
   const toast = useToast();
   const profile = (
@@ -28,7 +33,7 @@ export function SidebarShell({ children }: { children: ReactNode }) {
     />
   );
   return (
-    <SidebarProvider look="classic" profile={profile}>
+    <SidebarProvider look="classic" profile={MY_PROFILE_ON ? profile : undefined}>
       {children}
       <ContactLauncher
         send={sendContact}
