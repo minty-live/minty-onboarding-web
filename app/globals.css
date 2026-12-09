@@ -3095,6 +3095,13 @@ textarea {
   color: var(--sum-note);
   padding-bottom: 2px;
 }
+/* "No payment required today." under the tile, centred on it. */
+.sub-tile-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: center;
+}
 
 /* Too narrow for the 1162px break-out: fall back to the page's own width and stack. */
 

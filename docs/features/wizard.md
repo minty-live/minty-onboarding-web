@@ -456,8 +456,9 @@ anything the person must know is in ONE ⓘ box (`components/steps/InfoBox.tsx`,
 above the list or fields. No other grey help: no Auto Fill captions, no bottom notes, no field hints
 (the currency lock and the opening date's default are in the box), no section sub-lines, no ⓘ
 tooltips, no second notice. Kept: field labels, error and refusal messages, the error summary, a
-gated button's reason beside it (`.step-reminder`) and empty states. The module step's box carries
-"No payment is required today." - the only place outside the billing dialog that says so.
+gated button's reason beside it (`.step-reminder`) and empty states. The module step has no box
+(the user, 2026-12-09): "No payment required today." sits under the Subscription Summary's
+"After trial" price (`.sub-tile-note`) - the only place outside the billing dialog that says so.
 `e2e/copy-rule.spec.ts` opens each screen on a phone (API stubbed) and holds the rule: one
 sentence, the box's text, none of the retired classes.
 

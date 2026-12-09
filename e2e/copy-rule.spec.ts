@@ -129,7 +129,8 @@ const SCREENS: Record<string, Screen> = {
     step: 2,
     acc: MINTY,
     subtitle: "Pick the modules to try for free.",
-    box: /^Each module has its own .+ free trial\. You can turn on the other one later\. No payment is required today\.$/,
+    // no box: "No payment required today." sits under the summary's price (the user, 2026-12-09)
+    box: null,
   },
   "3 User Invite": {
     step: 3,

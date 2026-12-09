@@ -40,6 +40,19 @@ function renderWith(card: Parameters<typeof ModuleSubscriptionSummary>[0]["card"
   );
 }
 
+describe("ModuleSubscriptionSummary after trial", () => {
+  // The step's only "nothing is charged today" (the ⓘ box went, the user, 2026-12-09): one
+  // line under the "After trial" price, whatever the card state.
+  it.each([
+    ["no card", null],
+    ["a card", { id: "pm_1", brand: "visa", brand_label: "Visa", last4: "4242" }],
+  ])("says no payment is required today under the price, with %s", (_, card) => {
+    const { container } = renderWith(card);
+    const note = container.querySelector(".sub-tile + .sub-tile-note");
+    expect(note).toHaveTextContent(/^No payment required today\.$/);
+  });
+});
+
 describe("ModuleSubscriptionSummary payment method", () => {
   it("draws the card's mark in the sheet's chip, not bare", () => {
     const { container } = renderWith({

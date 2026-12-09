@@ -513,7 +513,6 @@ export function StepSelectModule({
   // Still the SERVER's number, so tuning billing_policy moves all three strings.
   const trialDays = Number(modulePlans?.trial_period_days || 30);
   const trialDaysLabel = trialDays + " days"; // "30 days free trial"  (the card)
-  const trialTermLabel = trialDays + "-day"; // "its own 30-day free trial" (prose)
 
   /* THE CARD THIS ENTITY IS CONFIRMED ON — not "a card the payer owns".
    *
@@ -618,13 +617,8 @@ export function StepSelectModule({
         <h2>Which free trial would you like to start today?</h2>
         <p>Pick the modules to try for free.</p>
       </div>
-      {/* WHERE "nothing is charged today" LIVES (the footnote it was in merged into the one box,
-          owner 2026-11-26). If this sentence goes, the step stops saying it at all - the only other
-          place is the billing dialog, which a payer can finish the step without ever opening. */}
-      <InfoBox>
-        Each module has its own {trialTermLabel} free trial. You can turn on the other one later. No
-        payment is required today.
-      </InfoBox>
+      {/* NO ⓘ BOX ON THIS STEP (the user, 2026-12-09). "Nothing is charged today" lives under the
+          summary's "After trial" price (ModuleSubscriptionSummary's `.sub-tile-note`). */}
       {burst && <Confetti key={burst.n} count={80} origins={burst.origins} />}
       <div className={"module-layout" + wide}>
         <div className="module-grid module-grid-2" ref={gridRef}>

@@ -317,6 +317,9 @@ export function ModuleSubscriptionSummary({
           <span className="sub-tile-per">/{interval}</span>
         </span>
       </div>
+      {/* THE STEP'S ONLY "NOTHING IS CHARGED TODAY" (the user, 2026-12-09: the ⓘ box went).
+          If this line goes, the step stops saying it - the billing dialog does not. */}
+      <p className="sub-tile-note">No payment required today.</p>
     </aside>
   );
 }
