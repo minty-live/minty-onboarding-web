@@ -35,7 +35,8 @@ Phone_, an 8–11-digit box with no country code). No hint line under it (the us
 
 - **The picker** is a searchable `MintySelect`: the menu rows read `Hong Kong +852`, the closed
   field `HK +852` (`valueLabel`). No flag emoji: Windows draws them as letters. Its list is
-  `GET /countries`' `phone_code`, so a country without one is not offered. Those codes live in
+  `GET /dial-codes` (`fetchDialCodes`, 2026-12-09): every country's code, including the countries
+  Minty is not offered in (the user), so a country without one is not offered. Those codes live in
   `country_info.phone_code`, filled by step 4 of
   `Minty/scripts/schema_migration/pettycashv3_data_post_build.sql` (their only copy since
   2026-11-04; `load_catalogue.py` points there when they are missing). A database without them
@@ -73,6 +74,13 @@ Phone_, an 8–11-digit box with no country code). No hint line under it (the us
 The billing sheet's address (Stripe's AddressElement) starts on the company's Step 1 Country
 (`BillingSheet`'s `country` → `defaultValues`, since 2026-10-12). Left to itself Stripe guesses
 from the browser's location, so a Hong Kong payer on a US-set browser met "United States".
+
+**Countries Minty is not offered in** (the user, 2026-12-09: the EU, the EEA, the UK and their
+territories, Switzerland - `country_info.is_active` false). Step 1's Country lists only the
+active ones (`GET /countries`), HK, SG, KR, AU, US first, then A-Z; the API refuses any other. The
+billing sheet's address offers only the setup intent's `countries` (`addressOptions`:
+`allowedCountries`, and no start country outside it), and the subscription API refuses a card
+issued in, or billed to, one of them (409, shown in the form's error line).
 
 **An expired card cannot be chosen (owner, 2026-12-03).** The sheet lists it with its red
 "Expired" pill, but its radio is disabled (`.billing-pm.is-blocked`), and it is never

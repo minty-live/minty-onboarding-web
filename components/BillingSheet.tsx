@@ -171,11 +171,25 @@ const ADDRESS_ELEMENT_OPTIONS: StripeAddressElementOptions = {
 /** The address form starting on the company's own country. Left to itself Stripe guesses from
  *  the browser's location, so a Hong Kong payer on a VPN or a US-set browser met "United
  *  States". Anything but an ISO alpha-2 code (the Step 1 label before the registry loads)
- *  leaves Stripe's guess alone rather than sending it a country it does not know. */
-function addressOptions(country?: string): StripeAddressElementOptions {
-  return country && /^[A-Z]{2}$/.test(country)
-    ? { ...ADDRESS_ELEMENT_OPTIONS, defaultValues: { address: { country } } }
-    : ADDRESS_ELEMENT_OPTIONS;
+ *  leaves Stripe's guess alone rather than sending it a country it does not know.
+ *
+ *  `countries` (the setup intent's) limits the list to where Minty is offered (the user,
+ *  2026-12-09: not the EU, the UK or Switzerland); the API refuses any other. A start country
+ *  outside that list is left out rather than handed to Stripe as one it may not show. */
+export function addressOptions(
+  country?: string,
+  countries?: string[],
+): StripeAddressElementOptions {
+  const allowed = countries && countries.length > 0 ? countries : null;
+  const start =
+    country && /^[A-Z]{2}$/.test(country) && (!allowed || allowed.includes(country))
+      ? country
+      : null;
+  return {
+    ...ADDRESS_ELEMENT_OPTIONS,
+    ...(allowed ? { allowedCountries: allowed } : {}),
+    ...(start ? { defaultValues: { address: { country: start } } } : {}),
+  };
 }
 
 /**
@@ -207,12 +221,17 @@ type CardFormProps = {
   busyLabel: string;
   /** The company's country (ISO alpha-2), where the address form starts. */
   country?: string;
+  /** The countries the address form may offer (the setup intent's). */
+  countries?: string[];
 };
 
-function CardForm({ setupIntent, onSaved, onBack, busyLabel, country }: CardFormProps) {
-  // Stable per country: a new options object on every render would make Stripe update the
-  // element each time.
-  const addressElementOptions = useMemo(() => addressOptions(country), [country]);
+function CardForm({ setupIntent, onSaved, onBack, busyLabel, country, countries }: CardFormProps) {
+  // Stable per country and list: a new options object on every render would make Stripe update
+  // the element each time.
+  const addressElementOptions = useMemo(
+    () => addressOptions(country, countries),
+    [country, countries],
+  );
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -888,6 +907,7 @@ export default function BillingSheet({
                     onBack={methods.length > 0 ? () => setAdding(false) : onClose}
                     busyLabel="Saving…"
                     country={country}
+                    countries={intent.countries}
                   />
                 </Elements>
               ) : error ? (

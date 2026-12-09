@@ -46,6 +46,7 @@ const DJANGO_PATHS = [
   "/api/onboarding/server-time",
   "/api/onboarding/currencies",
   "/api/onboarding/countries",
+  "/api/onboarding/dial-codes",
   "/api/onboarding/plans",
   // Wizard state — implemented in Django
   "/api/onboarding/state",

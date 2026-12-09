@@ -82,6 +82,9 @@ export type CardSetup = {
   client_secret: string;
   publishable_key: string;
   setup_intent: string;
+  /** The address form's countries (ISO alpha-2): only where Minty is offered, in display order.
+   *  Absent from an API older than 2026-12-09, when Stripe's whole list is shown. */
+  countries?: string[];
 };
 
 export type BillingAccount = {

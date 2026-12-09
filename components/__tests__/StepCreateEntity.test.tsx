@@ -33,6 +33,13 @@ vi.mock("@/lib/refData", () => ({
         currency_id: "sgd-id",
       },
     ]),
+  // Every country's dial code, those Minty is not offered in (GB) included.
+  fetchDialCodes: () =>
+    Promise.resolve([
+      { country_code: "HK", country_name_en: "Hong Kong SAR China", phone_code: "+852" },
+      { country_code: "SG", country_name_en: "Singapore", phone_code: "+65" },
+      { country_code: "GB", country_name_en: "United Kingdom", phone_code: "+44" },
+    ]),
   fetchCurrencies: () =>
     Promise.resolve([
       {
@@ -205,6 +212,19 @@ describe("StepCreateEntity -- choosing a country", () => {
     await userEvent.click(saveNext());
     expect(submitEntity).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("StepCreateEntity -- countries Minty is not offered in (the user, 2026-12-09)", () => {
+  it("leaves them out of Country but keeps their dial codes", async () => {
+    const { byId } = renderStep();
+    await userEvent.click(byId("entity-country"));
+    await screen.findByRole("option", { name: "Singapore" });
+    expect(screen.queryByRole("option", { name: "United Kingdom" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByLabelText("Country code"));
+    expect(await screen.findByRole("option", { name: "United Kingdom +44" })).toBeInTheDocument();
   });
 });
 

@@ -13,7 +13,7 @@ import BillingSheet from "./BillingSheet";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { ModalFrame } from "./ModalFrame";
 import { useToast } from "./Toast";
-import { fetchCountries, fetchCurrencies } from "@/lib/refData";
+import { fetchCountries, fetchCurrencies, fetchDialCodes } from "@/lib/refData";
 import { currencyForCountry } from "@/lib/countryCurrency";
 import { formatAmount } from "@/lib/amount";
 import { formatDate } from "@/lib/date";
@@ -136,6 +136,11 @@ export function StepCreateEntity({
       if (!cancelled) {
         setCountryRows(list);
         setCountryOptions(list.map((c) => ({ value: c.country_id, label: c.country_name_en })));
+      }
+    });
+    // Every country's dial code, those Minty is not offered in included (the user, 2026-12-09).
+    fetchDialCodes().then((list) => {
+      if (!cancelled) {
         setDial(
           list
             .filter((c) => c.phone_code)

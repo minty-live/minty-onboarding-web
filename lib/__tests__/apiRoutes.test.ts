@@ -40,6 +40,7 @@ const TO_DJANGO = [
   "/api/onboarding/server-time",
   "/api/onboarding/currencies",
   "/api/onboarding/countries",
+  "/api/onboarding/dial-codes",
   "/api/onboarding/plans",
   // Wizard state
   "/api/onboarding/state?entity_id=abc-123",

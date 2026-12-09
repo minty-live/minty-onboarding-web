@@ -18,6 +18,13 @@ export type CountryRow = {
   phone_code: string;
   currency_id: string | null;
 };
+/** One country's dial code ("+44") for the Phone Number picker. Every country with one, including
+ * those Minty is not offered in (the user, 2026-12-09: a phone number is not where the business is). */
+export type DialRow = {
+  country_code: string;
+  country_name_en: string;
+  phone_code: string;
+};
 /** `decimal_places` shapes amounts in that currency (JPY is 0). */
 export type CurrencyRow = {
   currency_id: string;
@@ -30,13 +37,13 @@ export type CurrencyRow = {
 // Each fetcher closes over its own promise slot, so the two lists cache
 // independently — one failing does not evict or retry the other.
 //
-// Generic over the row: the response is keyed by the SAME name as the path segment
-// (`{ countries: [...] }` for `/countries`), which is why `data?.[key]` is read.
-function cachedListFetch<Row>(key: string): () => Promise<Row[]> {
+// Generic over the row: the response is keyed by the path segment (`{ countries: [...] }` for
+// `/countries`), or by `key` when the two differ (`{ dial_codes: [...] }` for `/dial-codes`).
+function cachedListFetch<Row>(path: string, key = path): () => Promise<Row[]> {
   let promise: Promise<Row[]> | null = null;
   return function fetchList() {
     if (!promise) {
-      promise = fetch(urlFor(`/api/onboarding/${key}`))
+      promise = fetch(urlFor(`/api/onboarding/${path}`))
         .then((res) => (res.ok ? res.json() : null))
         .then((data: Record<string, unknown> | null) =>
           Array.isArray(data?.[key]) ? (data[key] as Row[]) : [],
@@ -50,8 +57,12 @@ function cachedListFetch<Row>(key: string): () => Promise<Row[]> {
   };
 }
 
-// -> [{ country_id, country_name_en, country_code }] ordered by name
+// -> [{ country_id, country_name_en, country_code }]: the countries Minty is offered in, the five
+// suggested first (HK, SG, KR, AU, US), then by name
 export const fetchCountries = cachedListFetch<CountryRow>("countries");
+
+// -> [{ country_code, country_name_en, phone_code }]: every country's dial code, in the same order
+export const fetchDialCodes = cachedListFetch<DialRow>("dial-codes", "dial_codes");
 
 // -> [{ currency_id, currency_name, iso_code }] ordered by name
 export const fetchCurrencies = cachedListFetch<CurrencyRow>("currencies");
