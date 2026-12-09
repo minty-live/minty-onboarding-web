@@ -245,7 +245,7 @@ describe("a refusal for someone who did not start the setup", () => {
         async () =>
           new Response(
             JSON.stringify({
-              error: "This company is still being set up by the person who started it.",
+              error: "This entity is still being set up by the person who started it.",
               code: "setup_owner_only",
             }),
             { status: 403 },

@@ -294,7 +294,7 @@ export type StepProps = {
   /** Flask's `xero=choose`: nothing connected, the login sees several unclaimed orgs. */
   xeroChoose: boolean;
   clearXeroChoose: () => void;
-  /** Set when the Xero org the person picked is already connected to another company. */
+  /** Set when the Xero org the person picked is already connected to another entity. */
   xeroConflict: XeroConflict | null;
   clearXeroConflict: () => void;
   /** Set when the Xero organisation's currency isn't the company's (`xero=currency`). */

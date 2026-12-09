@@ -91,7 +91,7 @@ export function StepCreateEntity({
   const canNext = phoneOk && !nameTooLong;
   // A gated button shows its reason beside it (CLAUDE.md).
   const gateReason = nameTooLong
-    ? "Shorten the company name to continue."
+    ? "Shorten the entity name to continue."
     : emailShown
       ? "Check the business email to continue."
       : "";
@@ -104,17 +104,17 @@ export function StepCreateEntity({
     {
       empty: s.name.trim() === "",
       fieldId: "entity-name",
-      message: "The company name is still empty. Add the company name to continue.",
+      message: "The entity name is still empty. Add the entity name to continue.",
     },
     {
       empty: !s.country,
       fieldId: "entity-country",
-      message: "The country is still empty. Choose the company's country to continue.",
+      message: "The country is still empty. Choose the entity's country to continue.",
     },
     {
       empty: !s.currency,
       fieldId: "entity-currency",
-      message: "The currency is still empty. Choose the company's currency to continue.",
+      message: "The currency is still empty. Choose the entity's currency to continue.",
     },
   ]
     .filter((f) => f.empty)
@@ -291,7 +291,7 @@ export function StepCreateEntity({
             type="text"
             name="organization"
             autoComplete="organization"
-            placeholder="Please enter your company name"
+            placeholder="Please enter your entity name"
             value={s.name}
             aria-required
             aria-invalid={nameTooLong || !!messageFor("entity-name")}
@@ -302,7 +302,7 @@ export function StepCreateEntity({
           />
           {nameTooLong && (
             <div className="field-required" id="entity-name-error">
-              Keep the company name to 100 characters or fewer.
+              Keep the entity name to 100 characters or fewer.
             </div>
           )}
           {!nameTooLong && messageFor("entity-name") && (
@@ -777,7 +777,7 @@ export function StepConnectXero({
 >) {
   const connected = state.xero.connected;
   const lastConnected = state.xero.lastConnected || "07 May 2026";
-  const xeroEntity = state.xero.org || state.entity.name || "Your company";
+  const xeroEntity = state.xero.org || state.entity.name || "Your entity";
   const [disconnecting, setDisconnecting] = useState(false);
   const toast = useToast();
 
@@ -803,7 +803,7 @@ export function StepConnectXero({
     if (!xeroChoose) return;
     toast.error(
       "Xero didn't say which organisation you picked, and this Xero login has more than one " +
-        "linked to Minty. In Xero, disconnect Minty from the organisations this company won't " +
+        "linked to Minty. In Xero, disconnect Minty from the organisations this entity won't " +
         "use, then connect again.",
     );
     if (typeof clearXeroChoose === "function") clearXeroChoose();
@@ -838,7 +838,7 @@ export function StepConnectXero({
     const result = await releaseXeroConflict();
     // Only a failure comes back: on success the browser is already on its way to Xero.
     setMoving(false);
-    if (!result?.ok) setMoveError(result?.error || "I couldn't disconnect that company from Xero.");
+    if (!result?.ok) setMoveError(result?.error || "I couldn't disconnect that entity from Xero.");
   };
 
   const closeConflict = () => {
@@ -880,7 +880,7 @@ export function StepConnectXero({
           />
           Xero Integration
         </h2>
-        <p>Connect the Xero organisation this company uses.</p>
+        <p>Connect the Xero organisation this entity uses.</p>
       </div>
 
       <div
@@ -996,7 +996,7 @@ export function StepConnectXero({
             <img src="/assets/minty-dont.png" alt="" className="mw-dialog-figure" />
           </div>
           <p className="mw-dialog-body">
-            {`${xeroCurrency.org || "That Xero organisation"} uses ${xeroCurrency.xeroCurrency} in Xero, but you chose ${xeroCurrency.expected} for this company, so it wasn't connected. Change the currency to ${xeroCurrency.xeroCurrency} in step 1, or connect a Xero organisation that uses ${xeroCurrency.expected}.`}
+            {`${xeroCurrency.org || "That Xero organisation"} uses ${xeroCurrency.xeroCurrency} in Xero, but you chose ${xeroCurrency.expected} for this entity, so it wasn't connected. Change the currency to ${xeroCurrency.xeroCurrency} in step 1, or connect a Xero organisation that uses ${xeroCurrency.expected}.`}
           </p>
           <div className="mw-dialog-actions is-single">
             <button type="button" className="mw-dialog-btn is-teal" onClick={closeCurrency}>
@@ -1032,13 +1032,13 @@ export function StepConnectXero({
           </div>
           <p className="mw-dialog-body">
             {xeroConflict.name === "unknown"
-              ? "That Xero organisation is already connected to another company, and a Xero organisation can only be linked to one company at a time."
-              : `That Xero organisation is already connected to ${xeroConflict.name}, and a Xero organisation can only be linked to one company at a time.`}
+              ? "That Xero organisation is already connected to another entity, and a Xero organisation can only be linked to one entity at a time."
+              : `That Xero organisation is already connected to ${xeroConflict.name}, and a Xero organisation can only be linked to one entity at a time.`}
           </p>
           <p className="mw-dialog-body">
             {xeroConflict.canMove
-              ? `I can disconnect it from ${xeroConflict.name === "unknown" ? "that company" : xeroConflict.name} and take you back to Xero to connect it to ${state.entity.name || "this company"} instead.`
-              : `Disconnect it from ${xeroConflict.name === "unknown" ? "that company" : xeroConflict.name} first (an accountant or admin there can do that in its settings), then connect ${state.entity.name || "this company"} again.`}
+              ? `I can disconnect it from ${xeroConflict.name === "unknown" ? "that entity" : xeroConflict.name} and take you back to Xero to connect it to ${state.entity.name || "this company"} instead.`
+              : `Disconnect it from ${xeroConflict.name === "unknown" ? "that entity" : xeroConflict.name} first (an accountant or admin there can do that in its settings), then connect ${state.entity.name || "this company"} again.`}
           </p>
           {moveError && (
             <p className="mw-dialog-error" role="alert">
@@ -1442,7 +1442,7 @@ export function StepSalesSetting({
   const salesPage = (
     <>
       <div className="page-head">
-        <h2>Type of sales method of your company</h2>
+        <h2>Type of sales method of your entity</h2>
         <p>{subtitle}</p>
       </div>
       {anyList && (
@@ -1826,7 +1826,7 @@ export function StepAccountCode({
           fields={[
             {
               label:
-                "Select bank account in Xero for actual bank that your company use to deposit and withdraw cash.",
+                "Select bank account in Xero for actual bank that your entity uses to deposit and withdraw cash.",
               value: p.depositAccount || "",
               onChange: (v) => upd("depositAccount", v),
               options: depositBankOptions,

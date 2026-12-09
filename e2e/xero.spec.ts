@@ -101,7 +101,7 @@ test("an org in another currency says what to change and stays disconnected", as
   await connect(page).click();
 
   await expect(errorToast(page)).toContainText(
-    "Acme US uses USD in Xero, but you chose HKD for this company, so it wasn't connected.",
+    "Acme US uses USD in Xero, but you chose HKD for this entity, so it wasn't connected.",
   );
   await expect(status(page)).toHaveText("Not connected");
   expect(fake.connected).toBe(false);

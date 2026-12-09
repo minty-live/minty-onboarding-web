@@ -70,7 +70,7 @@ describe("StepConnectXero, the connected card's Xero Entity", () => {
 
   it("with no name at all, shows a neutral placeholder, never a real company's name", () => {
     renderStep(false, { xero: { connected: true, org: "" }, entity: { name: "" } });
-    expect(screen.getByText("Your company")).toBeInTheDocument();
+    expect(screen.getByText("Your entity")).toBeInTheDocument();
   });
 });
 
@@ -79,7 +79,7 @@ describe("StepConnectXero, the connected card's Xero Entity", () => {
 // stays until closed (the user, 2026-11-24) - never a toast - and Close is what clears the flag.
 describe("StepConnectXero, a Xero organisation in another currency", () => {
   const SENTENCE =
-    "Acme US uses USD in Xero, but you chose HKD for this company, so it wasn't connected. " +
+    "Acme US uses USD in Xero, but you chose HKD for this entity, so it wasn't connected. " +
     "Change the currency to USD in step 1, or connect a Xero organisation that uses HKD.";
 
   it("opens a modal that names both currencies and what to change; Close clears the flag", async () => {

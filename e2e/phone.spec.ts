@@ -123,7 +123,7 @@ test("a new company starts empty; choosing Hong Kong sets the currency and the p
   await expect(currency).toHaveValue("Hong Kong Dollar");
   await expect(picker).toHaveValue("HK +852");
 
-  await page.getByPlaceholder("Please enter your company name").fill("Phone Gap Test");
+  await page.getByPlaceholder("Please enter your entity name").fill("Phone Gap Test");
   const save = page.getByRole("button", { name: "Save & Next" });
   await expect(save).toBeEnabled();
   await page.getByLabel("Phone Number").fill("123");

@@ -210,7 +210,7 @@ const SCREENS: Record<string, Screen> = {
     step: 4,
     acc: XERO,
     xero: true,
-    subtitle: "Connect the Xero organisation this company uses.",
+    subtitle: "Connect the Xero organisation this entity uses.",
     box: null,
   },
   "X3 Xero expense accounts": {

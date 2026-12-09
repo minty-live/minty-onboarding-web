@@ -38,7 +38,7 @@ async function writeAndSend() {
   for (const [label, value] of [
     ["Your name", "Olive Vine"],
     ["Your email", "olive@test.com"],
-    ["Your company", "Olive Tree Cafe"],
+    ["Your entity", "Olive Tree Cafe"],
   ]) {
     await userEvent.type(chat.getByLabelText(label), value);
     await userEvent.click(chat.getByRole("button", { name: "Send answer" }));
@@ -114,7 +114,7 @@ describe("the Minty cat in onboarding", () => {
 
     await userEvent.click(chat.getByRole("button", { name: "Ann Lee" }));
     await userEvent.click(await chat.findByRole("button", { name: "ann@example.com" }));
-    expect(chat.getByText("Which company is this about?")).toBeInTheDocument();
+    expect(chat.getByText("Which entity is this about?")).toBeInTheDocument();
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe(`${ONBOARDING_API_BASE}/api/onboarding/me/profile`);
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer tok");

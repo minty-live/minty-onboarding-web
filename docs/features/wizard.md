@@ -270,7 +270,7 @@ API). The company's first petty cash report then asks for the date and the amoun
 `OpeningVideo.test.tsx`, `wizardSteps.test.ts`, e2e `opening-balance.spec.ts` (360 and 1440 px).
 
 **Step 5's sales methods follow the business type (owner, 2026-11-11) and the sales accounts
-(owner, 2026-11-17; Figma 464:73 row 2).** "Type of sales method of your company", with Auto Fill
+(owner, 2026-11-17; Figma 464:73 row 2).** "Type of sales method of your entity", with Auto Fill
 (no caption since 2026-11-26): free lists (no
 account link), one card per ticked sales account (`MethodList` in
 `components/steps/pettyCashFields.tsx`: the card's badge, "For your Sales - … account", the methods
@@ -504,7 +504,7 @@ refused submit (`showErrors`):
 
 - each empty field turns red and says so, in Part 11 wording - _The company name is still empty.
   Add the company name to continue._, _The country is still empty. Choose the company's country
-  to continue._, _The currency is still empty. Choose the company's currency to continue._ -
+  to continue._, _The currency is still empty. Choose the entity's currency to continue._ -
   and its message clears the moment the field has a value;
 - focus moves to the first problem's field (`focusField` in `components/MintySelect.tsx`), which
   reads its message through `aria-describedby`; a Country/Currency select is focused with its
@@ -524,7 +524,7 @@ Two live checks hold Save & Next, each with its reason beside the button (`.step
 
 - **Name over 100 characters** (`NAME_MAX`, the API's limit on create and rename): _Keep the
   company name to 100 characters or fewer._ shows under the field as it is typed and clears at
-  100; the reason reads _Shorten the company name to continue._ There is no `maxLength`, so a
+  100; the reason reads _Shorten the entity name to continue._ There is no `maxLength`, so a
   paste is not silently cut.
 - **A badly shaped business email** never disables Save & Next (owner, 2026-10-26): a
   half-typed address only means "not finished yet", so _That email address doesn't look

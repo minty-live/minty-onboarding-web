@@ -92,7 +92,7 @@ for (const width of [360, 1440] as const) {
     await page.setViewportSize({ width, height: 900 });
     const writes = await stubApi(page);
     await page.goto("/");
-    await expect(page.getByText("Type of sales method of your company")).toBeVisible();
+    await expect(page.getByText("Type of sales method of your entity")).toBeVisible();
     // the step's own reads settle first, or Save & Next lands before the page can save
     await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: /Save & Next/ }).click();

@@ -67,7 +67,7 @@ test("walks from Connect to All Set and finalizes the disposable entity", async 
     // --- 5. Sales ---
     await expect(activeTile(page)).toHaveAttribute("data-step-key", "5");
     await expect(
-      page.getByRole("heading", { name: "Type of sales method of your company" }),
+      page.getByRole("heading", { name: "Type of sales method of your entity" }),
     ).toBeVisible();
     // A previous run's balance ("100.00") is rehydrated from the draft; replace it.
     const balance = page.locator('input[inputmode="decimal"][placeholder="0.00"]');

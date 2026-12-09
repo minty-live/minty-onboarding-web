@@ -50,9 +50,9 @@ vi.mock("@/lib/refData", () => ({
     ]),
 }));
 
-const NAME_MSG = "The company name is still empty. Add the company name to continue.";
-const COUNTRY_MSG = "The country is still empty. Choose the company's country to continue.";
-const CURRENCY_MSG = "The currency is still empty. Choose the company's currency to continue.";
+const NAME_MSG = "The entity name is still empty. Add the entity name to continue.";
+const COUNTRY_MSG = "The country is still empty. Choose the entity's country to continue.";
+const CURRENCY_MSG = "The currency is still empty. Choose the entity's currency to continue.";
 
 let latest: WizardState;
 const remember = (s: WizardState) => {
@@ -248,7 +248,7 @@ describe("StepCreateEntity -- the currency while Xero is linked (2026-11-24)", (
 });
 
 const EMAIL_MSG = "That email address doesn't look right.";
-const NAME_LONG_MSG = "Keep the company name to 100 characters or fewer.";
+const NAME_LONG_MSG = "Keep the entity name to 100 characters or fewer.";
 const emailInput = () => screen.getByPlaceholderText("Please enter your business email");
 
 describe("StepCreateEntity -- a badly shaped business email", () => {
@@ -350,7 +350,7 @@ describe("StepCreateEntity -- the company name's length", () => {
     expect(byId("entity-name")).toHaveAttribute("aria-invalid", "true");
     expect(byId("entity-name")).toHaveAttribute("aria-describedby", "entity-name-error");
     expect(saveNext()).toBeDisabled();
-    expect(screen.getByRole("note")).toHaveTextContent("Shorten the company name to continue.");
+    expect(screen.getByRole("note")).toHaveTextContent("Shorten the entity name to continue.");
 
     await userEvent.type(byId("entity-name"), "{Backspace}");
     expect(screen.queryByText(NAME_LONG_MSG)).not.toBeInTheDocument();

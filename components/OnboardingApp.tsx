@@ -817,7 +817,7 @@ export default function OnboardingApp() {
       set({
         xero: {
           connected: true,
-          org: state.entity.name || "Your company",
+          org: state.entity.name || "Your entity",
           lastConnected: today,
         },
       });
@@ -884,7 +884,7 @@ export default function OnboardingApp() {
   // dialog stays as it is rather than flashing a state nobody would see.
   const releaseXeroConflict = async (): Promise<Result> => {
     const holder = xeroConflict?.entityId;
-    if (!holder) return { ok: false, error: "I don't know which company to disconnect." };
+    if (!holder) return { ok: false, error: "I don't know which entity to disconnect." };
     if (!token) return { ok: false, error: "Please sign in again to do that." };
     try {
       const res = await onboardingFetch(urlFor(`/api/onboarding/xero/release`), {
@@ -898,7 +898,7 @@ export default function OnboardingApp() {
           ok: false,
           error: friendlyError(
             data,
-            "I couldn't disconnect that company from Xero. Mind trying again?",
+            "I couldn't disconnect that entity from Xero. Mind trying again?",
           ),
         };
       setXeroConflict(null);
@@ -1058,10 +1058,7 @@ export default function OnboardingApp() {
         );
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const backendMsg = friendlyError(
-            data,
-            "I couldn't save that company. Mind trying again?",
-          );
+          const backendMsg = friendlyError(data, "I couldn't save that entity. Mind trying again?");
           return { ok: false, error: backendMsg };
         }
         savedEntityRef.current = { ...payload };
@@ -1082,10 +1079,7 @@ export default function OnboardingApp() {
       if (!res.ok) {
         // Names need not be unique (owner, 2026-11-16), so no refusal here is
         // about the name being used; a 400 (e.g. empty name) passes through.
-        const backendMsg = friendlyError(
-          data,
-          "I couldn't create that company. Mind trying again?",
-        );
+        const backendMsg = friendlyError(data, "I couldn't create that entity. Mind trying again?");
         return { ok: false, error: backendMsg };
       }
       if (data.entity_id) {

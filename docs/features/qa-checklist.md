@@ -31,7 +31,7 @@ release. Tick each box against a disposable test entity — never one you care a
       field and does not save), the button shows _Check the business email to continue._
       beside it, and both clear as a valid address is typed.
 - [ ] A company name of 101 characters says _Keep the company name to 100 characters or
-      fewer._ as it is typed and holds Save & Next (_Shorten the company name to continue._);
+      fewer._ as it is typed and holds Save & Next (_Shorten the entity name to continue._);
       100 is fine.
 - [ ] The field is `type="text"`, not `type="email"` — confirm no browser email-validation
       UI appears (the English-only rule depends on this).
@@ -85,7 +85,7 @@ created_at DESC;` — a cancelled row reads `revoked`, still present (never dele
 - [ ] A mismatch return (`?xero=mismatch&expected=<email>`) shows the mismatch notice with
       the expected email, and leaves the connection unmade.
 - [ ] A currency return (`?xero=currency&xero_currency=USD&expected_currency=HKD&org=<tenant>`)
-      opens the "Xero wasn't connected" modal (stays until Close) saying _<org> uses USD in Xero, but you chose HKD for this company, so it wasn't
+      opens the "Xero wasn't connected" modal (stays until Close) saying _<org> uses USD in Xero, but you chose HKD for this entity, so it wasn't
       connected. Change the currency to USD in step 1, or connect a Xero organisation that uses
       HKD._, leaves the connection unmade, and strips the parameters from the address.
 - [ ] Once connected, back on step 1 the Currency is held with _Xero is connected, so the

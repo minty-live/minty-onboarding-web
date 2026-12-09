@@ -265,7 +265,7 @@ describe("StepSalesSetting -- Sales, then Opening Balance", () => {
     expect(await screen.findByText("Petty Cash Opening Balance")).toBeInTheDocument();
     expect(submitSalesMethods).toHaveBeenCalledTimes(1);
     expect(next).not.toHaveBeenCalled();
-    expect(screen.queryByText("Type of sales method of your company")).toBeNull();
+    expect(screen.queryByText("Type of sales method of your entity")).toBeNull();
   });
 
   it("Opening Balance: Back returns to Sales; Save & Next needs the balance, then moves on", async () => {
@@ -274,7 +274,7 @@ describe("StepSalesSetting -- Sales, then Opening Balance", () => {
     fireEvent.click(screen.getByRole("button", { name: /Save & Next/ }));
     await screen.findByText("Petty Cash Opening Balance");
     fireEvent.click(screen.getByRole("button", { name: /Back/ }));
-    expect(await screen.findByText("Type of sales method of your company")).toBeInTheDocument();
+    expect(await screen.findByText("Type of sales method of your entity")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Save & Next/ }));
     await screen.findByText("Petty Cash Opening Balance");
     fireEvent.click(screen.getByRole("button", { name: /Save & Next/ }));
