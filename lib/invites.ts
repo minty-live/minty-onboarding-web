@@ -3,7 +3,7 @@
 // The API says `first_name` / `last_name`; the invite cards read `first` / `last`. Before
 // this file, the two places that received API rows handled that differently: the cold
 // resume wrote the rows in UNCONVERTED (so a resumed wizard showed an email with no name),
-// and the step-8 refetch converted them but ignored the API's names in favour of whatever
+// and the step-3 refetch converted them but ignored the API's names in favour of whatever
 // had been typed this session -- which after a resume was nothing. One function, used by
 // both, is what makes them agree.
 

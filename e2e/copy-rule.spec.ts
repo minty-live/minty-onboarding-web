@@ -271,6 +271,7 @@ async function stubApi(page: Page, sc: Screen) {
         next_code: { expense: "6100" },
         types: [{ value: "expense", label: "Expense" }],
       };
+    else if (path === "/api/onboarding/invite") body = { invitations: [] };
     else if (path === "/api/onboarding/petty-cash-codes")
       body = { codes: CODES, selected_codes: ["6003"] };
     else if (path === "/api/onboarding/bill-codes")

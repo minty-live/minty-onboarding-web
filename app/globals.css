@@ -2141,6 +2141,15 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 24px 8px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+.invite-list-head {
+  display: grid;
+  gap: 2px;
 }
 .invite-list-title {
   font-size: 13px;
@@ -2149,56 +2158,44 @@ textarea {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.invite-row-card .icon-x {
-  background: transparent;
-  border: 0;
-  color: var(--muted);
-  padding: 6px;
-  min-width: 44px; /* a 44px target (it asks before cancelling, 2026-11-20) */
-  min-height: 44px;
-  border-radius: 8px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background 0.12s ease,
-    color 0.12s ease;
-  flex-shrink: 0;
-}
-.invite-row-card .icon-x:hover {
-  background: var(--surface-2);
-  color: var(--ink);
-}
-.invite-row-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 14px 18px;
-  transition: border-color 0.15s ease;
-}
-.invite-row-card:hover {
-  border-color: color-mix(in oklab, var(--accent) 45%, var(--line));
-}
-.invite-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--color-action-primary);
-  color: var(--color-action-on-primary);
-  font-weight: 700;
+.invite-list-lead,
+.invite-list-empty {
+  margin: 0;
   font-size: 14px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+  color: var(--muted);
 }
-/* Clickable meta block: reset native button chrome, keep it left-aligned. */
+.invite-list-empty {
+  padding: 4px 0 14px;
+}
+/* The rows as Settings → Users draws its Invitations: dividers between them; on a phone the text
+   above its buttons, from 640px one row with the buttons on the right. */
+.invite-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.invite-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+}
+.invite-row + .invite-row {
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 640px) {
+  .invite-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+}
+/* Clickable text block (a long address wraps on a click): native button chrome reset. */
 .invite-meta {
   flex: 1;
   min-width: 0;
+  width: 100%;
   appearance: none;
   -webkit-appearance: none;
   background: none;
@@ -2209,17 +2206,15 @@ textarea {
   text-align: left;
   cursor: pointer;
 }
-/* Truncate long names/emails so they can't push into the role pill and overlap. */
-.invite-name {
+.invite-email {
   font-weight: 600;
-  font-size: 14.5px;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.invite-email {
-  font-size: 13px;
+.invite-sub {
+  font-size: 14px;
   color: var(--muted);
   margin-top: 2px;
   overflow: hidden;
@@ -2227,23 +2222,51 @@ textarea {
   white-space: nowrap;
 }
 /* Expanded: drop the ellipsis and wrap the full address onto multiple lines. */
-.invite-meta.is-expanded .invite-name,
-.invite-meta.is-expanded .invite-email {
+.invite-meta.is-expanded .invite-email,
+.invite-meta.is-expanded .invite-sub {
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-/* Keep the role pill at its natural size — never let flex squeeze it. */
-.invite-role {
+.invite-row-actions {
+  display: flex;
   flex-shrink: 0;
-  font-size: 12.5px;
+  gap: 8px;
+}
+/* Settings' quiet buttons: outline for Resend, danger outline for Cancel - 44px, radius 12. */
+.invite-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--accent-ink);
-  background: var(--accent-soft);
-  padding: 5px 11px;
-  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.invite-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.invite-btn.is-danger {
+  border-color: var(--color-action-danger);
+  color: var(--color-status-danger-ink);
+}
+.invite-btn.is-danger:hover:not(:disabled) {
+  background: var(--color-status-danger-bg);
+}
+.invite-btn:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+.invite-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 /* Info tooltip beside section titles */
@@ -3413,12 +3436,9 @@ textarea {
 .acc-name,
 .acc-empty,
 .method-name,
-.invite-name,
 .invite-email,
 .invite-card-title,
-.invite-list-title,
 .invite-field > label,
-.invite-role,
 .substep-label,
 .pc-side-title,
 .pc-side-item,
@@ -4118,7 +4138,7 @@ textarea {
   }
 }
 
-/* Step 3: when a pending invitation lapses, and Resend (2026-10-13). */
+/* Step 3: when a pending invitation lapses (2026-10-13). */
 .invite-expiry {
   font-size: 12.5px;
   color: var(--muted);
@@ -4128,40 +4148,6 @@ textarea {
   color: var(--danger);
   font-weight: 600;
 }
-.invite-resend {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--accent-ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.invite-resend:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--accent) 45%, var(--line));
-}
-.invite-resend:focus-visible {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: 2px;
-}
-.invite-resend:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-/* Phones: the name takes its own line; role, Resend and remove sit below it. */
-@media (max-width: 639.98px) {
-  .invite-row-card {
-    flex-wrap: wrap;
-  }
-  .invite-row-card .invite-meta {
-    flex-basis: calc(100% - 52px);
-  }
-}
-
 /* Step 9: what finalize found unfinished, each with a way back to its step (2026-10-13). */
 .allset-gaps {
   list-style: none;

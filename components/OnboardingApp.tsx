@@ -1715,37 +1715,43 @@ export default function OnboardingApp() {
           return { ok: false, error, retryAfter: data.retry_after };
         return { ok: false, error };
       }
-      return { ok: true, invitation: data.invitation };
+      return {
+        ok: true,
+        invitation: data.invitation,
+        resendCooldown: typeof data.resend_cooldown === "number" ? data.resend_cooldown : undefined,
+      };
     } catch {
       return { ok: false, error: "I couldn't reach the server. Mind trying again?" };
     }
   };
 
-  const invitesLoadedRef = useRef(false);
-  useEffect(() => {
-    if (current !== 8 || invitesLoadedRef.current) return;
-    if (!token || !state.entity.id) return;
-    invitesLoadedRef.current = true;
-    onboardingFetch(
-      urlFor(`/api/onboarding/invite?entity_id=${encodeURIComponent(state.entity.id)}`),
-      {
-        headers: { Authorization: `Bearer ${token}` },
-      },
-    )
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!data || !Array.isArray(data.invitations)) return;
-        // The API's names win; a name typed this session is the fallback for rows the
-        // backend stored without one.
-        setState((prev) => ({
-          ...prev,
-          invites: inviteRows(data.invitations as Invitation[], prev.invites || []),
-        }));
-      })
-      .catch(() => {
-        /* leave the list empty if the fetch fails */
-      });
-  }, [current, token, state.entity.id]);
+  // Step 3's pending invitations, read each time the step opens (StepInvite calls it), so an
+  // invitation sent from Settings or in an earlier session shows too. It used to run on step 8 -
+  // the old place of the Invite step - and so never ran.
+  const loadInvites = async (): Promise<Result> => {
+    if (!token || !state.entity.id) return { ok: true }; // the prototype keeps its list local
+    try {
+      const res = await onboardingFetch(
+        urlFor(`/api/onboarding/invite?entity_id=${encodeURIComponent(state.entity.id)}`),
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(data.invitations))
+        return {
+          ok: false,
+          error: friendlyError(data, "I couldn't load the pending invitations. Mind refreshing?"),
+        };
+      // The API's names win; a name typed this session is the fallback for rows the
+      // backend stored without one.
+      setState((prev) => ({
+        ...prev,
+        invites: inviteRows(data.invitations as Invitation[], prev.invites || []),
+      }));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "I couldn't reach the server. Mind trying again?" };
+    }
+  };
 
   // Commits the deferred opening balance (when petty cash was the
   // selection), finalizes onboarding, then redirects to the entity list.
@@ -1975,6 +1981,7 @@ export default function OnboardingApp() {
     submitInvite,
     cancelInvite,
     resendInvite,
+    loadInvites,
     completeOnboarding,
     returnToStep,
     exitToEntityList,

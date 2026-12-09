@@ -276,12 +276,16 @@ export type StepProps = {
   submitInvite: (invite: InvitePayload) => Promise<InviteResult>;
   cancelInvite: (invitationId: string) => Promise<Result>;
   /** Send a pending invitation again (fresh link and expiry). `retryAfter` (seconds) is set
-   * when the resend cooldown refused it. */
+   * when the resend cooldown refused it; `resendCooldown` is the wait after a resend that went. */
   resendInvite: (
     invitationId: string,
   ) => Promise<
-    Result<{ invitation?: Invitation }> | { ok: false; error: string; retryAfter: number }
+    | Result<{ invitation?: Invitation; resendCooldown?: number }>
+    | { ok: false; error: string; retryAfter: number }
   >;
+  /** Step 3's pending invitations from the server (GET /invite), read each time the step opens:
+   * an invitation sent from Settings or an earlier session shows too. */
+  loadInvites: () => Promise<Result>;
   completeOnboarding: () => Promise<FinalizeResult | Result>;
   /** From All Set back to a step finalize said is unfinished (the stepper is locked there). */
   returnToStep: (id: number) => void;

@@ -8,7 +8,7 @@
 // The email field refuses the signed-in person's own address as it is typed (owner, 2026-11-26):
 // "That's you ..." under the field and Send disabled. The API's 409 still stands behind it.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StepInvite } from "../OnboardingSteps";
@@ -34,6 +34,7 @@ function renderStep() {
         submitInvite={vi.fn()}
         cancelInvite={vi.fn()}
         resendInvite={vi.fn()}
+        loadInvites={vi.fn(async () => ({ ok: true as const }))}
         saveAndExit={vi.fn()}
       />
     </ToastProvider>,
@@ -134,7 +135,7 @@ describe("inviting yourself", () => {
   });
 });
 
-// A sent invitation's X asks first (plan item 6, 2026-11-20): "Cancel the invitation to <email>?"
+// A sent invitation's Cancel asks first (plan item 6, 2026-11-20): "Cancel the invitation to <email>?"
 // - Cancel invitation sends POST /invite/cancel; Go back, Escape and the backdrop change nothing.
 describe("cancelling a sent invitation", () => {
   const SENT = {
@@ -158,19 +159,21 @@ describe("cancelling a sent invitation", () => {
           submitInvite={vi.fn()}
           cancelInvite={cancelInvite}
           resendInvite={vi.fn()}
+          loadInvites={vi.fn(async () => ({ ok: true as const }))}
           saveAndExit={vi.fn()}
         />
       </ToastProvider>,
     );
     return { cancelInvite, set };
   }
+  const CANCEL_ROW = "Cancel the invitation to ada@example.com";
   const question = () =>
     screen.queryByRole("dialog", { name: "Cancel the invitation to ada@example.com?" });
 
   it("asks before cancelling, and Cancel invitation cancels it", async () => {
     const { cancelInvite, set } = renderWithInvite();
     await userEvent.click(screen.getByRole("button", { name: "Go to invite" })); // the arrival prompt
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: CANCEL_ROW }));
     expect(question()).toBeInTheDocument();
     expect(cancelInvite).not.toHaveBeenCalled();
 
@@ -183,7 +186,7 @@ describe("cancelling a sent invitation", () => {
   it("Go back keeps the invitation", async () => {
     const { cancelInvite, set } = renderWithInvite();
     await userEvent.click(screen.getByRole("button", { name: "Go to invite" }));
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: CANCEL_ROW }));
     await userEvent.click(screen.getByRole("button", { name: "Go back" }));
     expect(question()).not.toBeInTheDocument();
     expect(cancelInvite).not.toHaveBeenCalled();
@@ -193,9 +196,113 @@ describe("cancelling a sent invitation", () => {
   it("Escape keeps the invitation", async () => {
     const { cancelInvite } = renderWithInvite();
     await userEvent.click(screen.getByRole("button", { name: "Go to invite" }));
-    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await userEvent.click(screen.getByRole("button", { name: CANCEL_ROW }));
     await userEvent.keyboard("{Escape}");
     expect(question()).not.toBeInTheDocument();
     expect(cancelInvite).not.toHaveBeenCalled();
+  });
+});
+
+// The pending list, as Settings → Users draws it (owner, 2026-12-09): always there under the form,
+// "No invitations waiting." when empty; each row the email, "name · role", Resend and Cancel; the
+// list read from the server each time the step opens, and a refused Resend counting down.
+describe("pending invitations", () => {
+  const ADA = {
+    id: "inv-1",
+    first: "Ada",
+    last: "Lee",
+    email: "ada@example.com",
+    role: "shop_manager",
+    expiresAt: null,
+    expired: false,
+  };
+  type Props = Partial<Parameters<typeof StepInvite>[0]>;
+
+  function renderList(invites: unknown[], props: Props = {}) {
+    const loadInvites = vi.fn(async () => ({ ok: true as const }));
+    render(
+      <ToastProvider>
+        <StepInvite
+          state={{ invites } as unknown as StepProps["state"]}
+          set={vi.fn()}
+          next={vi.fn()}
+          back={vi.fn()}
+          submitInvite={vi.fn()}
+          cancelInvite={vi.fn()}
+          resendInvite={vi.fn()}
+          loadInvites={loadInvites}
+          saveAndExit={vi.fn()}
+          {...props}
+        />
+      </ToastProvider>,
+    );
+    return { loadInvites };
+  }
+  const list = () => screen.getByRole("list", { name: "Pending invitations" });
+
+  it("is there with nothing pending, saying so", async () => {
+    renderList([]);
+    await userEvent.click(screen.getByRole("button", { name: "Go to invite" }));
+    expect(screen.getByText("Pending invitations · 0")).toBeInTheDocument();
+    expect(screen.getByText("Sent and not yet accepted.")).toBeInTheDocument();
+    expect(screen.getByText("No invitations waiting.")).toBeInTheDocument();
+  });
+
+  it("shows each invitation's email, then name · role, with Resend and Cancel", async () => {
+    renderList([ADA]);
+    await userEvent.click(screen.getByRole("button", { name: "Go to invite" }));
+    expect(screen.getByText("Pending invitations · 1")).toBeInTheDocument();
+    const rows = within(list()).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]).getByText("ada@example.com")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("Ada Lee · Shop Manager")).toBeInTheDocument();
+    expect(
+      within(rows[0]).getByRole("button", { name: "Resend the invitation to ada@example.com" }),
+    ).toHaveTextContent("Resend");
+    expect(
+      within(rows[0]).getByRole("button", { name: "Cancel the invitation to ada@example.com" }),
+    ).toHaveTextContent("Cancel");
+    expect(screen.queryByText("No invitations waiting.")).not.toBeInTheDocument();
+  });
+
+  it("reads the list from the server when the step opens", () => {
+    const { loadInvites } = renderList([]);
+    expect(loadInvites).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when the list cannot be read", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderList([], {
+      loadInvites: vi.fn(async () => ({ ok: false as const, error: "Couldn't load them." })),
+    });
+    expect(await screen.findByText("Couldn't load them.")).toBeInTheDocument();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("counts a refused Resend down on its button", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const resendInvite = vi.fn(async () => ({
+        ok: false as const,
+        error: "Too soon.",
+        retryAfter: 30,
+      }));
+      renderList([ADA], { resendInvite });
+      await userEvent.click(screen.getByRole("button", { name: "Go to invite" }));
+      const resend = screen.getByRole("button", {
+        name: "Resend the invitation to ada@example.com",
+      });
+      await userEvent.click(resend);
+      await waitFor(() => expect(resend).toHaveTextContent("Resend in 30s"));
+      expect(resend).toBeDisabled();
+      await act(async () => {
+        vi.advanceTimersByTime(30_000);
+      });
+      await waitFor(() => expect(resend).toHaveTextContent(/^Resend$/));
+      expect(resend).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

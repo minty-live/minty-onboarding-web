@@ -111,6 +111,8 @@ async function stubApi(page: Page, step: number): Promise<Request[]> {
     const path = new URL(req.url()).pathname;
     let body: unknown = {};
     if (path === "/api/onboarding/state") body = stateAt(step);
+    else if (path === "/api/onboarding/invite" && req.method() === "GET")
+      body = { invitations: stateAt(step).invites };
     else if (path === "/api/onboarding/accounting") body = SETUP;
     else if (req.method() === "PUT" && path === "/api/onboarding/accounting/accounts") body = SETUP;
     return route.fulfill({ status: 200, headers: CORS, json: body });
@@ -183,9 +185,9 @@ for (const width of [360, 1440] as const) {
     await page.goto("/");
     await page.getByRole("button", { name: "Go to invite" }).click(); // the arrival prompt
 
-    const x = page.getByRole("button", { name: "Remove" });
+    const x = page.getByRole("button", { name: "Cancel the invitation to ada@example.com" });
     const xBox = await x.boundingBox();
-    expect(xBox!.height, "the X is a 44px target").toBeGreaterThanOrEqual(44);
+    expect(xBox!.height, "Cancel is a 44px target").toBeGreaterThanOrEqual(44);
     await x.click();
     const question = page.getByRole("dialog", {
       name: "Cancel the invitation to ada@example.com?",

@@ -2209,7 +2209,7 @@ export function StepBills({
   );
 }
 
-// --- Step 8: User Invite ---
+// --- Step 3: User Invite ---
 const ROLES = ["Admin", "Accountant", "Shop Manager", "Cashier"];
 
 // Display label ↔ backend role value (matches Settings' _normalize_role_name).
@@ -2229,6 +2229,7 @@ export function StepInvite({
   submitInvite,
   cancelInvite,
   resendInvite,
+  loadInvites,
   saveAndExit,
 }: Pick<
   StepProps,
@@ -2239,6 +2240,7 @@ export function StepInvite({
   | "submitInvite"
   | "cancelInvite"
   | "resendInvite"
+  | "loadInvites"
   | "saveAndExit"
 >) {
   const list = state.invites.filter((x) => x.email && x.email.includes("@"));
@@ -2270,6 +2272,20 @@ export function StepInvite({
     return () => {
       live = false;
     };
+  }, []);
+  // The pending list from the server each time the step opens (Settings → Users reads it on
+  // every visit too). A failed read is said, never left as a silently short list.
+  useEffect(() => {
+    let live = true;
+    loadInvites().then((result) => {
+      if (!live || result.ok) return;
+      console.error("[onboarding] the pending invitations did not load", result.error);
+      notify.error(result.error);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival on the step
   }, []);
   const [sending, setSending] = useState(false);
   const setF = (k: keyof typeof form, v: string) => setForm({ ...form, [k]: v });
@@ -2361,6 +2377,23 @@ export function StepInvite({
   };
   // A row being resent, so its button shows the wait and cannot be pressed twice.
   const [resending, setResending] = useState<string | null>(null);
+  // Seconds until each invitation may be resent, counted down on its button (as Settings does).
+  const [cooldowns, setCooldowns] = useState<Record<string, number>>({});
+  const counting = Object.values(cooldowns).some((n) => n > 0);
+  useEffect(() => {
+    if (!counting) return;
+    const id = window.setInterval(
+      () =>
+        setCooldowns((c) =>
+          Object.fromEntries(Object.entries(c).map(([k, n]) => [k, Math.max(0, n - 1)])),
+        ),
+      1000,
+    );
+    return () => window.clearInterval(id);
+  }, [counting]);
+  const startCooldown = (id: string, seconds: number | undefined) => {
+    if (seconds && seconds > 0) setCooldowns((c) => ({ ...c, [id]: Math.ceil(seconds) }));
+  };
   const resendRow = async (i: number) => {
     const target = list[i];
     if (!target?.id || resending) return;
@@ -2368,6 +2401,7 @@ export function StepInvite({
     const result = await resendInvite(target.id);
     setResending(null);
     if (!result.ok) {
+      if ("retryAfter" in result) startCooldown(target.id, result.retryAfter);
       notify.error(
         "retryAfter" in result
           ? `I sent that one moments ago. You can resend it in ${result.retryAfter}s.`
@@ -2375,6 +2409,7 @@ export function StepInvite({
       );
       return;
     }
+    startCooldown(target.id, result.resendCooldown);
     const sent = result.invitation;
     set({
       invites: list.map((row, idx) =>
@@ -2494,59 +2529,75 @@ export function StepInvite({
           </div>
         </div>
 
-        {list.length > 0 && (
-          <div className="invite-list">
-            <div className="invite-list-title">Pending invitations · {list.length}</div>
-            {list.map((u, i) => {
-              const hasName = u.first || u.last;
-              const initials = hasName
-                ? `${(u.first?.[0] || "").toUpperCase()}${(u.last?.[0] || "").toUpperCase()}`
-                : (u.email[0] || "").toUpperCase();
-              const rowKey = u.id || u.email || String(i);
-              const expanded = !!expandedRows[rowKey];
-              return (
-                <div className="invite-row-card" key={rowKey}>
-                  <div className="invite-avatar">{initials}</div>
-                  <button
-                    type="button"
-                    className={"invite-meta" + (expanded ? " is-expanded" : "")}
-                    onClick={() => toggleExpanded(rowKey)}
-                    title={expanded ? "Click to collapse" : "Click to show full address"}
-                  >
-                    <div className="invite-name">
-                      {hasName ? `${u.first} ${u.last}`.trim() : u.email}
-                    </div>
-                    {hasName && <div className="invite-email">{u.email}</div>}
-                    {inviteExpiryLabel(u) && (
-                      <div className={"invite-expiry" + (u.expired ? " is-expired" : "")}>
-                        {inviteExpiryLabel(u)}
-                      </div>
-                    )}
-                  </button>
-                  <span className="invite-role">{roleLabel(u.role)}</span>
-                  {u.id && (
+        {/* The pending list, drawn as Settings → Users draws its Invitations (owner, 2026-12-09):
+            always here, each row the email, "name · role" (and when it lapses), Resend and Cancel. */}
+        <section className="invite-list" aria-labelledby="invite-list-title">
+          <div className="invite-list-head">
+            <div className="invite-list-title" id="invite-list-title">
+              Pending invitations · {list.length}
+            </div>
+            <p className="invite-list-lead">Sent and not yet accepted.</p>
+          </div>
+          {list.length === 0 ? (
+            <p className="invite-list-empty">No invitations waiting.</p>
+          ) : (
+            <ul className="invite-rows" aria-label="Pending invitations">
+              {list.map((u, i) => {
+                const name = `${u.first || ""} ${u.last || ""}`.trim();
+                const rowKey = u.id || u.email || String(i);
+                const expanded = !!expandedRows[rowKey];
+                const wait = (u.id && cooldowns[u.id]) || 0;
+                const expiry = inviteExpiryLabel(u);
+                return (
+                  <li className="invite-row" key={rowKey}>
                     <button
                       type="button"
-                      className="invite-resend"
-                      onClick={() => resendRow(i)}
-                      disabled={resending === u.id}
+                      className={"invite-meta" + (expanded ? " is-expanded" : "")}
+                      onClick={() => toggleExpanded(rowKey)}
+                      title={expanded ? "Click to collapse" : "Click to show full address"}
                     >
-                      {resending === u.id ? "Sending…" : "Resend"}
+                      <div className="invite-email">{u.email}</div>
+                      <div className="invite-sub">
+                        {[name, roleLabel(u.role)].filter(Boolean).join(" · ")}
+                      </div>
+                      {expiry && (
+                        <div className={"invite-expiry" + (u.expired ? " is-expired" : "")}>
+                          {expiry}
+                        </div>
+                      )}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="icon-x"
-                    onClick={() => askRemoveRow(i)}
-                    aria-label="Remove"
-                  >
-                    <Icon.Close />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                    <div className="invite-row-actions">
+                      {u.id && (
+                        <button
+                          type="button"
+                          className="invite-btn"
+                          onClick={() => resendRow(i)}
+                          disabled={resending === u.id || wait > 0}
+                          aria-label={`Resend the invitation to ${u.email}`}
+                        >
+                          {resending === u.id
+                            ? "Sending…"
+                            : wait > 0
+                              ? `Resend in ${wait}s`
+                              : "Resend"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="invite-btn is-danger"
+                        onClick={() => askRemoveRow(i)}
+                        disabled={resending === u.id}
+                        aria-label={`Cancel the invitation to ${u.email}`}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
 
       <div className="step-nav">

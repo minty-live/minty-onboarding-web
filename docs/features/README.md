@@ -36,7 +36,7 @@ the decorative icon tints of Accounting Setup and Step 5 (`.acs-*-icon`, `.acs-s
 text (`#EA9713`, the owner picks its replacement).
 
 Email fields take English only (2026-10-01): the sign-in email, the business email (step 1),
-the invite (step 8) and the billing email spread `useEmailInput` (`lib/emailInput.ts`; the
+the invite (step 3) and the billing email spread `useEmailInput` (`lib/emailInput.ts`; the
 rules, `EMAIL_RE`, `sanitizeEmailInput` and `EMAIL_ASCII_HINT`, are in `lib/validation.ts`).
 The inputs are `type="text" inputMode="email"`, because the browser's `type="email"` let Hangul
 through after the "@". Anything outside printable ASCII is dropped once an IME composition
