@@ -208,6 +208,26 @@ describe("StepCreateEntity -- choosing a country", () => {
   });
 });
 
+const FIXED_NOTE = "Choose your currency carefully: you can't change it after setup is finished.";
+
+describe("StepCreateEntity -- the currency can't change after setup (owner, 2026-12-09)", () => {
+  it("says so in the screen's one box, which describes the Currency field", async () => {
+    const { byId, container } = renderStep();
+    expect(container.querySelector(".info-box")).toHaveTextContent(FIXED_NOTE);
+    expect(container.querySelectorAll(".info-box")).toHaveLength(1);
+    expect(byId("entity-currency")).toHaveAttribute("aria-describedby", "entity-currency-note");
+  });
+
+  it("keeps the box when the missing-currency message shows, which then describes the field", async () => {
+    const { byId } = renderStep();
+    await userEvent.type(byId("entity-name"), "Acme Ltd");
+    await userEvent.click(saveNext());
+    expect(byId("entity-currency-error")).toHaveTextContent(CURRENCY_MSG);
+    expect(screen.getByText(FIXED_NOTE)).toBeInTheDocument();
+    expect(byId("entity-currency")).toHaveAttribute("aria-describedby", "entity-currency-error");
+  });
+});
+
 const LOCKED_MSG =
   "Xero is connected, so the currency stays the same as Xero's. To change it, disconnect Xero first.";
 
@@ -230,6 +250,7 @@ describe("StepCreateEntity -- the currency while Xero is linked (2026-11-24)", (
     expect(byId("entity-currency")).toBeDisabled();
     expect(screen.getByText(LOCKED_MSG)).toBeInTheDocument();
     expect(byId("entity-currency")).toHaveAttribute("aria-describedby", "entity-currency-locked");
+    expect(screen.queryByText(FIXED_NOTE)).not.toBeInTheDocument();
   });
 
   it("keeps the currency when another country is chosen", async () => {
@@ -244,11 +265,15 @@ describe("StepCreateEntity -- the currency while Xero is linked (2026-11-24)", (
     await waitFor(() => expect(byId("entity-currency")).toHaveValue("Hong Kong Dollar"));
     expect(byId("entity-currency")).toBeEnabled();
     expect(screen.queryByText(LOCKED_MSG)).not.toBeInTheDocument();
+    expect(screen.getByText(FIXED_NOTE)).toBeInTheDocument();
   });
 });
 
 const EMAIL_MSG = "That email address doesn't look right.";
 const NAME_LONG_MSG = "Keep the entity name to 100 characters or fewer.";
+/** The note beside Save & Next saying why it is held - not the screen's ⓘ box (also a note). */
+const holdNote = () =>
+  screen.queryAllByRole("note").find((n) => !n.classList.contains("info-box")) ?? null;
 const emailInput = () => screen.getByPlaceholderText("Please enter your business email");
 
 describe("StepCreateEntity -- a badly shaped business email", () => {
@@ -258,14 +283,14 @@ describe("StepCreateEntity -- a badly shaped business email", () => {
     // Not finished yet: nothing said, nothing red, and the button stays available.
     expect(screen.queryByText(EMAIL_MSG)).not.toBeInTheDocument();
     expect(container.querySelector(".field-error")).toBeNull();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(holdNote()).toBeNull();
     expect(saveNext()).toBeEnabled();
 
     await userEvent.tab();
     expect(screen.getByText(EMAIL_MSG)).toBeInTheDocument();
     expect(emailInput()).toHaveAttribute("aria-invalid", "true");
     expect(saveNext()).toBeEnabled();
-    expect(screen.getByRole("note")).toHaveTextContent("Check the business email to continue.");
+    expect(holdNote()).toHaveTextContent("Check the business email to continue.");
   });
 
   it("pressing Save & Next with it half-typed says so, focuses it and does not save", async () => {
@@ -283,12 +308,12 @@ describe("StepCreateEntity -- a badly shaped business email", () => {
     expect(emailInput()).toHaveAttribute("aria-describedby", "entity-email-error");
     expect(container.querySelector(".error-summary")).toBeNull();
     await waitFor(() => expect(emailInput()).toHaveFocus());
-    expect(screen.getByRole("note")).toHaveTextContent("Check the business email to continue.");
+    expect(holdNote()).toHaveTextContent("Check the business email to continue.");
 
     // Fixing it clears everything, and the next press saves.
     await userEvent.type(emailInput(), ".com");
     expect(screen.queryByText(EMAIL_MSG)).not.toBeInTheDocument();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(holdNote()).toBeNull();
     await userEvent.click(saveNext());
     expect(submitEntity).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
@@ -324,7 +349,7 @@ describe("StepCreateEntity -- a badly shaped business email", () => {
     await userEvent.type(emailInput(), ".com");
     expect(screen.queryByText(EMAIL_MSG)).not.toBeInTheDocument();
     expect(emailInput()).not.toHaveAttribute("aria-invalid", "true");
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(holdNote()).toBeNull();
     expect(saveNext()).toBeEnabled();
   });
 
@@ -350,11 +375,11 @@ describe("StepCreateEntity -- the company name's length", () => {
     expect(byId("entity-name")).toHaveAttribute("aria-invalid", "true");
     expect(byId("entity-name")).toHaveAttribute("aria-describedby", "entity-name-error");
     expect(saveNext()).toBeDisabled();
-    expect(screen.getByRole("note")).toHaveTextContent("Shorten the entity name to continue.");
+    expect(holdNote()).toHaveTextContent("Shorten the entity name to continue.");
 
     await userEvent.type(byId("entity-name"), "{Backspace}");
     expect(screen.queryByText(NAME_LONG_MSG)).not.toBeInTheDocument();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(holdNote()).toBeNull();
     expect(saveNext()).toBeEnabled();
   });
 });

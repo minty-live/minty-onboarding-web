@@ -271,10 +271,16 @@ export function StepCreateEntity({
         <h2>Basic Information</h2>
         <p>Let&apos;s start by creating your first entity.</p>
       </div>
-      {currencyLocked && (
+      {/* The screen's one box (copy rule, 2026-11-26): the currency is fixed once onboarding ends
+          (owner, 2026-12-09; both APIs refuse a change), or - while Xero is linked - already held. */}
+      {currencyLocked ? (
         <InfoBox id="entity-currency-locked">
           Xero is connected, so the currency stays the same as Xero&apos;s. To change it, disconnect
           Xero first.
+        </InfoBox>
+      ) : (
+        <InfoBox id="entity-currency-note">
+          Choose your currency carefully: you can&apos;t change it after setup is finished.
         </InfoBox>
       )}
       <div className="form-stack">
@@ -357,7 +363,7 @@ export function StepCreateEntity({
                 ? "entity-currency-error"
                 : currencyLocked
                   ? "entity-currency-locked"
-                  : undefined
+                  : "entity-currency-note"
             }
             searchable
             disabled={currencyLocked}
