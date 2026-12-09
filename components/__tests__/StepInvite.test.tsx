@@ -123,6 +123,22 @@ describe("inviting yourself", () => {
     expect(send()).toBeEnabled();
   });
 
+  // The form has one way to empty it: the Clear button beside Send (no X in its corner; owner,
+  // 2026-12-09).
+  it("Clear empties the form, and is its only clear button", async () => {
+    renderStep();
+    await fillAllBut("ada@example.com");
+    const clear = screen.getAllByRole("button", { name: "Clear" });
+    expect(clear).toHaveLength(1);
+    expect(clear[0]).toHaveTextContent("Clear");
+    await userEvent.click(clear[0]);
+    expect(screen.getByPlaceholderText("Enter first name")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Enter last name")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Enter email address")).toHaveValue("");
+    expect(screen.getByText("Select a role")).toBeInTheDocument();
+    expect(send()).toBeDisabled();
+  });
+
   it("leaves Send to the API when the person's email can't be read", async () => {
     loadMyEmail.mockRejectedValue(new Error("offline"));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

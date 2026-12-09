@@ -2355,7 +2355,7 @@ export function StepInvite({
     notify.success(`Invitation sent to ${sentEmail}.`);
   };
 
-  const cancel = () => {
+  const clear = () => {
     setForm({ first: "", last: "", email: "", role: "" });
     setEmailTouched(false);
   };
@@ -2441,9 +2441,6 @@ export function StepInvite({
         <div className="invite-card">
           <div className="invite-card-head">
             <div className="invite-card-title">Invite User</div>
-            <button type="button" className="invite-close" onClick={cancel} aria-label="Clear">
-              <Icon.Close />
-            </button>
           </div>
 
           <div className="invite-field">
@@ -2526,8 +2523,8 @@ export function StepInvite({
           </div>
 
           <div className="invite-actions">
-            <button type="button" className="btn btn-ghost btn-cancel" onClick={cancel}>
-              Cancel
+            <button type="button" className="btn btn-ghost btn-cancel" onClick={clear}>
+              Clear
             </button>
             <button type="button" className="btn btn-primary" disabled={!canSend} onClick={send}>
               {sending ? "Sending…" : "Send Invitation"}
