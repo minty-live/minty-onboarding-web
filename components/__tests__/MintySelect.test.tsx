@@ -79,3 +79,41 @@ describe("MintySelect focus from a refused submit", () => {
     expect(document.getElementById("plain")).toHaveFocus();
   });
 });
+
+// Step 1's Country list: a line under the suggested countries, between them and the A-Z tail
+// (the user, 2026-12-11). Only on the whole list: typing filters it, and the line goes.
+describe("MintySelect divider", () => {
+  const OPTIONS = [
+    { value: "HK", label: "Hong Kong" },
+    { value: "US", label: "United States" },
+    { value: "AF", label: "Afghanistan" },
+  ];
+  function renderDivided() {
+    const view = render(
+      <MintySelect value="" onChange={vi.fn()} options={OPTIONS} searchable dividerAfter="US" />,
+    );
+    return { box: screen.getByRole("textbox"), ...view };
+  }
+
+  it("draws one line after the named option", async () => {
+    const { box, container } = renderDivided();
+    await userEvent.click(box);
+    const lines = container.querySelectorAll(".mselect-divider");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveAttribute("role", "separator");
+    expect(lines[0].previousElementSibling).toHaveTextContent("United States");
+    expect(lines[0].nextElementSibling).toHaveTextContent("Afghanistan");
+  });
+
+  it("drops the line while the list is filtered", async () => {
+    const { box, container } = renderDivided();
+    await userEvent.type(box, "a");
+    expect(container.querySelector(".mselect-divider")).toBeNull();
+  });
+
+  it("keeps arrow keys on the options, never the line", async () => {
+    renderDivided();
+    await userEvent.click(screen.getByRole("textbox"));
+    expect(screen.getAllByRole("option")).toHaveLength(3);
+  });
+});

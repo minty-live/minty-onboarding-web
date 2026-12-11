@@ -17,6 +17,8 @@ export type CountryRow = {
   country_code: string;
   phone_code: string;
   currency_id: string | null;
+  /** Floated above the A-Z tail (HK, SG, KR, AU, US): step 1 draws a line under the last one. */
+  suggested?: boolean;
 };
 /** One country's dial code ("+44") for the Phone Number picker. Every country with one, including
  * those Minty is not offered in (the user, 2026-12-09: a phone number is not where the business is). */

@@ -3,7 +3,7 @@
 // Themed dropdown — replaces native <select> for unified styling.
 // `searchable` turns the field itself into a type-to-filter combobox
 // (like Module 1 create-entity: type in the field, suggestions filter below).
-import { useState, useRef, useEffect, useMemo, type SyntheticEvent } from "react";
+import { Fragment, useState, useRef, useEffect, useMemo, type SyntheticEvent } from "react";
 import { UUID_RE } from "../lib/validation";
 import type { ContactResult } from "../lib/api";
 
@@ -35,6 +35,9 @@ type MintySelectProps = {
   id?: string;
   /** The id of the message that explains the field (its refused-submit message). */
   ariaDescribedBy?: string;
+  /** Draws a line under this option, on the whole list only (step 1's Country: the suggested
+   *  countries above it, the A-Z tail below; the user, 2026-12-11). */
+  dividerAfter?: string;
 };
 
 /**
@@ -66,6 +69,7 @@ export default function MintySelect({
   ariaLabel,
   id,
   ariaDescribedBy,
+  dividerAfter,
 }: MintySelectProps) {
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -377,35 +381,42 @@ export default function MintySelect({
           {filtered.map((opt, i) => {
             const selected = opt.value === value;
             const active = i === activeIdx;
+            const divided =
+              dividerAfter !== undefined &&
+              opt.value === dividerAfter &&
+              filtered === items &&
+              i < filtered.length - 1;
             return (
-              <div
-                key={`${opt.value}-${i}`}
-                role="option"
-                aria-selected={selected}
-                className={
-                  "mselect-opt" + (selected ? " selected" : "") + (active ? " active" : "")
-                }
-                onMouseEnter={() => setActiveIdx(i)}
-                onClick={() => choose(opt)}
-              >
-                <span className="mselect-opt-label">{opt.label}</span>
-                {selected && (
-                  <span className="mselect-opt-check" aria-hidden>
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12l5 5L20 7" />
-                    </svg>
-                  </span>
-                )}
-              </div>
+              <Fragment key={`${opt.value}-${i}`}>
+                <div
+                  role="option"
+                  aria-selected={selected}
+                  className={
+                    "mselect-opt" + (selected ? " selected" : "") + (active ? " active" : "")
+                  }
+                  onMouseEnter={() => setActiveIdx(i)}
+                  onClick={() => choose(opt)}
+                >
+                  <span className="mselect-opt-label">{opt.label}</span>
+                  {selected && (
+                    <span className="mselect-opt-check" aria-hidden>
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M5 12l5 5L20 7" />
+                      </svg>
+                    </span>
+                  )}
+                </div>
+                {divided && <div role="separator" className="mselect-divider" />}
+              </Fragment>
             );
           })}
           {canCreate && (

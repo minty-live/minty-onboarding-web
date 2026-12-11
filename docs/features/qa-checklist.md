@@ -170,6 +170,8 @@ discrepancy_contact_id FROM pettycashv3.entity_pettycash_settings WHERE entity_i
       description and wrapping under the label at 360px; with Xero linked an ⓘ box says the
       Xero lock instead and the red line is gone.
 - [ ] Step 9 (All Set): the step rail is not drawn (the user, 2026-12-11).
+- [ ] Step 1's Country list: a line under the last suggested country (United States), above the
+      A-Z tail (`suggested` from `GET /countries`; the user, 2026-12-11); typing to filter drops it.
 - [ ] Step 1: picking a country fills an EMPTY Currency with that country's currency and
       never replaces one already chosen; `entities.timezone` holds the
       country's zone (Philippines -> `Asia/Manila`), whatever the browser's.

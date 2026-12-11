@@ -24,6 +24,7 @@ vi.mock("@/lib/refData", () => ({
         country_code: "HK",
         phone_code: "+852",
         currency_id: "hkd-id",
+        suggested: true,
       },
       {
         country_id: "SG",
@@ -31,6 +32,7 @@ vi.mock("@/lib/refData", () => ({
         country_code: "SG",
         phone_code: "+65",
         currency_id: "sgd-id",
+        suggested: false,
       },
     ]),
   // Every country's dial code, those Minty is not offered in (GB) included.
@@ -117,6 +119,17 @@ async function chooseCountry(byId: (id: string) => HTMLElement, name: string) {
   await userEvent.click(byId("entity-country"));
   await userEvent.click(await screen.findByRole("option", { name }));
 }
+
+describe("StepCreateEntity -- the Country list (the user, 2026-12-11)", () => {
+  it("draws a line under the last suggested country", async () => {
+    const { byId, container } = renderStep();
+    await userEvent.click(byId("entity-country"));
+    await screen.findByRole("option", { name: "Singapore" });
+    const line = container.querySelector(".mselect-divider");
+    expect(line?.previousElementSibling).toHaveTextContent("Hong Kong SAR China");
+    expect(line?.nextElementSibling).toHaveTextContent("Singapore");
+  });
+});
 
 describe("StepCreateEntity -- empty on load", () => {
   it("shows Country and Currency empty, with their placeholders", async () => {

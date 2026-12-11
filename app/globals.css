@@ -2207,6 +2207,12 @@ textarea {
   color: var(--muted);
   text-align: center;
 }
+/* The line under step 1's suggested countries (the user, 2026-12-11). */
+.mselect-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line-strong);
+}
 .mselect-opt {
   display: flex;
   align-items: center;

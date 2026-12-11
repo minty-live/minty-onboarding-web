@@ -330,6 +330,7 @@ export function StepCreateEntity({
             value={s.country}
             onChange={changeCountry}
             options={countryOptions}
+            dividerAfter={countryRows.findLast((c) => c.suggested)?.country_id}
             placeholder="Select a country"
             required
             invalid={!!messageFor("entity-country")}
