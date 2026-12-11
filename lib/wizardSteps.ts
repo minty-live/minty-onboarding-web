@@ -235,6 +235,26 @@ export const initialState = (): WizardState => ({
 });
 
 // Validation rules for completion gate
+/** A ticked Electronic / Delivery account needs at least one method (the user, 2026-12-11, as
+ * Petty Cash Settings): said under its list after a refused Save & Next. The API's sentences
+ * (minty-onboarding-api `NO_METHODS`, finishing's step 5 gaps). */
+export const NO_METHODS = {
+  electronic: "Add at least one payment method, or untick Sales - Electronic Payment.",
+  delivery: "Add at least one delivery method, or untick Sales - Delivery.",
+} as const;
+
+/** The ticked Electronic / Delivery accounts whose list is still empty. */
+export function missingSalesMethods(
+  state: Pick<WizardState, "accounting" | "pettyCash">,
+): ("electronic" | "delivery")[] {
+  const ticks = salesTicksOf(accountingOf(state));
+  const p = state.pettyCash;
+  const out: ("electronic" | "delivery")[] = [];
+  if (ticks.electronic && !(p?.electronicMethods || []).length) out.push("electronic");
+  if (ticks.delivery && !(p?.deliveryMethods || []).length) out.push("delivery");
+  return out;
+}
+
 export function isStepComplete(id: number, state: WizardState): boolean {
   switch (id) {
     case 1: {
@@ -258,6 +278,8 @@ export function isStepComplete(id: number, state: WizardState): boolean {
         (mintyOnItsOwn(state) && accountingOf(state).usesSalesCash !== null)
       );
     case 5: {
+      // Each ticked Electronic / Delivery account has a method (the user, 2026-12-11).
+      if (missingSalesMethods(state).length) return false;
       // A balance typed, or "Skip for now" (owner, 2026-11-26: it stays not set, and the first
       // petty cash report asks for it).
       if (state.pettyCash?.openingSkipped) return true;

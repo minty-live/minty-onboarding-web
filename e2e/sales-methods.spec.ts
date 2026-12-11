@@ -207,3 +207,32 @@ test("a mouse drags a row by its handle on a desktop", async ({ page }) => {
   await expect.poll(() => names(page, "Electronic")).toEqual(["Alipay", "Visa", "Mastercard"]);
   await expect(list.locator(".method-row.is-dragging")).toHaveCount(0);
 });
+
+// the user, 2026-12-11 (as Petty Cash Settings): a ticked Electronic / Delivery account needs a
+// method before Save & Next; SHOTS_DIR saves the page at each width (before / after screenshots)
+test("Save & Next with empty ticked lists says so under each and stays on Sales", async ({
+  page,
+}) => {
+  await stubApi(page, { electronic: [], delivery: [] });
+  await page.goto("/");
+  await expect(page.getByPlaceholder("Enter payment method name")).toBeVisible();
+  await page.getByRole("button", { name: /Save & Next/ }).click();
+  for (const width of [360, 720, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(300);
+    if (process.env.SHOTS_DIR)
+      await page.screenshot({
+        path: `${process.env.SHOTS_DIR}/${width}/onboarding-sales-no-methods.png`,
+        fullPage: true,
+      });
+    expect(await pageOverflow(page), "the step fits the screen").toBeLessThanOrEqual(0);
+  }
+  await expect(
+    page.getByText("Add at least one payment method, or untick Sales - Electronic Payment."),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Add at least one delivery method, or untick Sales - Delivery."),
+  ).toBeVisible();
+  await expect(page.getByPlaceholder("Enter payment method name")).toBeFocused();
+  await expect(page.getByText("Petty Cash Opening Balance")).toHaveCount(0);
+});

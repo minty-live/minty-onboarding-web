@@ -53,7 +53,14 @@ import type { BillsForm, EntityForm, PettyCashForm, PettySub, StepProps } from "
 import type { CountryRow, CurrencyRow } from "../lib/refData";
 import type { PaymentMethod } from "../lib/billing";
 import type { ModuleId, Result, SetupGap } from "../lib/api";
-import { STEPS, accountingOf, isNonCash, salesTicksOf } from "../lib/wizardSteps";
+import {
+  NO_METHODS,
+  STEPS,
+  accountingOf,
+  isNonCash,
+  missingSalesMethods,
+  salesTicksOf,
+} from "../lib/wizardSteps";
 
 // entities.name's length, as the API's NAME_MAX (onboarding/api_entity.py).
 const NAME_MAX = 100;
@@ -1112,6 +1119,22 @@ export function StepSalesSetting({
   // 464:73 row 2): only the lists whose sales account is ticked show, and Cash is a card.
   const nonCash = isNonCash(accountingOf(state).businessType);
   const ticks = salesTicksOf(accountingOf(state));
+  // A ticked Electronic / Delivery account with no method (the user, 2026-12-11): nothing red on
+  // open; a refused Save & Next (or a blocked jump ahead) says it under the list, and the line goes
+  // as soon as one is added. Save & Exit still saves an empty list.
+  const missingMethods = missingSalesMethods(state);
+  const [showMethodErrors, setShowMethodErrors] = useState(false);
+  const methodError = (kind: "electronic" | "delivery") =>
+    showMethodErrors && missingMethods.includes(kind) ? NO_METHODS[kind] : undefined;
+  const refuseMissingMethods = () => {
+    setShowMethodErrors(true);
+    const title = missingMethods[0] === "delivery" ? "Delivery" : "Electronic";
+    requestAnimationFrame(() => {
+      const card = document.querySelector<HTMLElement>(`[data-method-list="${title}"]`);
+      card?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      card?.querySelector("input")?.focus({ preventScroll: true });
+    });
+  };
   // Save everything on this step: sales methods AND the opening balance/date.
   // submitOpeningBalance no-ops when the balance is empty, so a blank balance
   // never blocks Save & Next / Save & Exit — we persist whatever's filled in.
@@ -1210,7 +1233,13 @@ export function StepSalesSetting({
 
   useEffect(() => {
     const onBlocked = () => {
-      // the wizard refused to go past step 5 without the balance: show the page that asks it
+      // the wizard refused to go past step 5: a ticked list with no method first (its page), else
+      // the balance (the page that asks it)
+      if (missingMethods.length) {
+        (setPettySub ?? setOwnSub)("sales");
+        refuseMissingMethods();
+        return;
+      }
       (setPettySub ?? setOwnSub)("opening");
       setShowBalanceError(true);
       requestAnimationFrame(() => {
@@ -1223,11 +1252,16 @@ export function StepSalesSetting({
     };
     window.addEventListener("onb-validation-blocked", onBlocked);
     return () => window.removeEventListener("onb-validation-blocked", onBlocked);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the setter is stable
+    // again when the empty lists change (the setters are stable)
+  }, [missingMethods.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sales' Save & Next: the methods saved, then the Opening Balance page.
   const salesNext = async () => {
     if (saving) return;
+    if (missingMethods.length) {
+      refuseMissingMethods();
+      return;
+    }
     setSaving(true);
     const result = await submitSalesMethods();
     setSaving(false);
@@ -1480,6 +1514,7 @@ export function StepSalesSetting({
             account="Sales - Electronic Payment"
             placeholder="Enter payment method name"
             methods={p.electronicMethods || []}
+            error={methodError("electronic")}
             autoFilled={isAutofilled}
             onAdd={(name) => {
               setNudgeOff(true);
@@ -1496,6 +1531,7 @@ export function StepSalesSetting({
             glyph="delivery"
             placeholder="Enter delivery method name"
             methods={p.deliveryMethods || []}
+            error={methodError("delivery")}
             autoFilled={isAutofilled}
             onAdd={(name) => {
               setNudgeOff(true);

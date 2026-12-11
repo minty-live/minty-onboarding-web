@@ -5563,6 +5563,13 @@ textarea {
   border: 1px solid var(--line);
   border-radius: 16px;
 }
+/* a ticked account with no method yet, after a refused Save & Next (the user, 2026-12-11) */
+.method-card.pc-method-card.is-invalid {
+  border-color: var(--danger);
+}
+.method-card.pc-method-card.is-invalid .pc-add-field input {
+  border-color: var(--danger);
+}
 .pc-method-head,
 .pc-cash-card {
   display: flex;

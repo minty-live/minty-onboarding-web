@@ -225,16 +225,28 @@ describe("StepSalesSetting -- the lists follow the sales accounts", () => {
 // Opening Balance is its own sub-step (owner, 2026-11-18): Sales first - its Save & Next saves the
 // methods and opens Opening Balance, whose Back returns to Sales and whose Save & Next moves on.
 describe("StepSalesSetting -- Sales, then Opening Balance", () => {
+  /** A method in each ticked list (the user, 2026-12-11: Save & Next needs one in each). */
+  const withMethods = (electronic = ["Visa"], delivery = ["Foodpanda"]): WizardState => {
+    const s = initialState();
+    return {
+      ...s,
+      pettyCash: { ...s.pettyCash, electronicMethods: electronic, deliveryMethods: delivery },
+    };
+  };
   function renderSteps(
     skipResult: () => Promise<{ ok: true } | { ok: false; error: string }> = () =>
       Promise.resolve({ ok: true as const }),
+    start: WizardState = withMethods(),
   ) {
     const next = vi.fn();
     const submitSalesMethods = vi.fn(() => Promise.resolve({ ok: true as const }));
     const submitOpeningBalance = vi.fn(() => Promise.resolve({ ok: true as const }));
     const skipOpeningBalance = vi.fn(skipResult);
+    const saveAndExit = vi.fn(async (submit?: () => Promise<unknown>) => {
+      await submit?.();
+    });
     function Steps() {
-      const [state, setState] = useState<WizardState>(initialState());
+      const [state, setState] = useState<WizardState>(start);
       useEffect(() => remember(state), [state]);
       return (
         <ToastProvider>
@@ -248,14 +260,58 @@ describe("StepSalesSetting -- Sales, then Opening Balance", () => {
             submitSalesMethods={submitSalesMethods}
             submitOpeningBalance={submitOpeningBalance}
             skipOpeningBalance={skipOpeningBalance}
-            saveAndExit={vi.fn()}
+            saveAndExit={saveAndExit}
           />
         </ToastProvider>
       );
     }
     render(<Steps />);
-    return { next, submitSalesMethods, submitOpeningBalance, skipOpeningBalance };
+    return { next, submitSalesMethods, submitOpeningBalance, skipOpeningBalance, saveAndExit };
   }
+
+  // the user, 2026-12-11 (as Petty Cash Settings): a ticked Electronic / Delivery account needs a
+  // method to go on; Save & Exit still keeps an empty list as a draft
+  it("Save & Next with an empty ticked list says so under it and saves nothing", async () => {
+    serverToday("2001-02-03");
+    const { submitSalesMethods } = renderSteps(undefined, withMethods([], []));
+    const electronic = "Add at least one payment method, or untick Sales - Electronic Payment.";
+    const delivery = "Add at least one delivery method, or untick Sales - Delivery.";
+    // nothing red on open
+    expect(screen.queryByText(electronic)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Save & Next/ }));
+    expect(await screen.findByText(electronic)).toBeInTheDocument();
+    expect(screen.getByText(delivery)).toBeInTheDocument();
+    expect(submitSalesMethods).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "New Electronic method" })).toHaveFocus(),
+    );
+
+    // a method added takes its line away; the other stays until it has one too
+    const add = (list: string, name: string) => {
+      fireEvent.change(screen.getByRole("textbox", { name: `New ${list} method` }), {
+        target: { value: name },
+      });
+      fireEvent.keyDown(screen.getByRole("textbox", { name: `New ${list} method` }), {
+        key: "Enter",
+      });
+    };
+    add("Electronic", "Visa");
+    expect(screen.queryByText(electronic)).toBeNull();
+    expect(screen.getByText(delivery)).toBeInTheDocument();
+    add("Delivery", "Keeta");
+    fireEvent.click(screen.getByRole("button", { name: /Save & Next/ }));
+    expect(await screen.findByText("Petty Cash Opening Balance")).toBeInTheDocument();
+    expect(submitSalesMethods).toHaveBeenCalledTimes(1);
+  });
+
+  it("Save & Exit still saves an empty list", async () => {
+    serverToday("2001-02-03");
+    const { submitSalesMethods, saveAndExit } = renderSteps(undefined, withMethods([], []));
+    fireEvent.click(screen.getByRole("button", { name: "Save & Exit" }));
+    await waitFor(() => expect(submitSalesMethods).toHaveBeenCalledTimes(1));
+    expect(saveAndExit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Add at least one/)).toBeNull();
+  });
 
   it("Sales asks no opening balance; its Save & Next saves the methods and opens Opening Balance", async () => {
     serverToday("2001-02-03");

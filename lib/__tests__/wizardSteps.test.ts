@@ -20,6 +20,7 @@ import {
   getDisplaySteps,
   initialState,
   isStepComplete,
+  missingSalesMethods,
   pettyIds,
 } from "../wizardSteps";
 
@@ -414,8 +415,10 @@ describe("isStepComplete", () => {
   });
 
   describe("step 5 -- the opening balance", () => {
+    // a method in each ticked list (the user, 2026-12-11), so these judge the balance alone
+    const METHODS = { electronicMethods: ["Visa"], deliveryMethods: ["Foodpanda"] };
     const withBalance = (openingBalance: unknown) =>
-      state({ pettyCash: { ...initialState().pettyCash, openingBalance } });
+      state({ pettyCash: { ...initialState().pettyCash, ...METHODS, openingBalance } });
 
     it("fails on a fresh wizard, because initialState has no openingBalance", () => {
       expect(isStepComplete(5, state())).toBe(false);
@@ -442,9 +445,36 @@ describe("isStepComplete", () => {
     // report asks for it, so a skipped step counts as done.
     it("is complete when skipped, with no balance", () => {
       const skipped = state({
-        pettyCash: { ...initialState().pettyCash, openingBalance: "", openingSkipped: true },
+        pettyCash: {
+          ...initialState().pettyCash,
+          ...METHODS,
+          openingBalance: "",
+          openingSkipped: true,
+        },
       });
       expect(isStepComplete(5, skipped)).toBe(true);
+    });
+
+    // the user, 2026-12-11 (as Petty Cash Settings): each ticked Electronic / Delivery account
+    // needs a method; an unticked one needs none
+    it("needs a method in each ticked account, the balance given or skipped", () => {
+      const ticked = { mode: null, businessType: "fnb", usesSalesCash: true };
+      const withLists = (electronicMethods: string[], deliveryMethods: string[], over = {}) =>
+        state({
+          accounting: { ...ticked, ...over },
+          pettyCash: {
+            ...initialState().pettyCash,
+            electronicMethods,
+            deliveryMethods,
+            openingBalance: "100",
+          },
+        });
+      expect(missingSalesMethods(withLists([], []))).toEqual(["electronic", "delivery"]);
+      expect(isStepComplete(5, withLists([], ["Keeta"]))).toBe(false);
+      expect(missingSalesMethods(withLists(["Visa"], []))).toEqual(["delivery"]);
+      expect(isStepComplete(5, withLists(["Visa"], []))).toBe(false);
+      expect(isStepComplete(5, withLists(["Visa"], ["Keeta"]))).toBe(true);
+      expect(isStepComplete(5, withLists(["Visa"], [], { sellsDelivery: false }))).toBe(true);
     });
   });
 

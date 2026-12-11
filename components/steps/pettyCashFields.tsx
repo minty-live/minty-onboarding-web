@@ -67,6 +67,9 @@ type MethodListProps = {
   glyph?: "sales" | "delivery";
   /** The sales account the list belongs to ("Sales - Electronic Payment"), said under the title. */
   account?: string;
+  /** Said under the list after a refused Save & Next: a ticked account with no method yet (the
+   * user, 2026-12-11). */
+  error?: string;
 };
 
 /** Step 5's method list (Figma 464:73 row 2; rows since 2026-11-26, owner): a card per sales account,
@@ -83,6 +86,7 @@ export function MethodList({
   autoFilled = false,
   glyph = "sales",
   account,
+  error,
 }: MethodListProps) {
   const [name, setName] = useState("");
   // A name typed but not added yet is kept in the step's auto-saved draft (lib/stepDraft.ts).
@@ -171,7 +175,10 @@ export function MethodList({
   };
 
   return (
-    <div className={"method-card pc-method-card is-" + glyph}>
+    <div
+      className={"method-card pc-method-card is-" + glyph + (error ? " is-invalid" : "")}
+      data-method-list={title}
+    >
       <div className="pc-method-head">
         <span className="pc-method-badge" aria-hidden>
           {glyph === "delivery" ? <Icon.Delivery /> : <Icon.CreditCard />}
@@ -257,8 +264,8 @@ export function MethodList({
             type="text"
             placeholder={placeholder}
             value={name}
-            aria-invalid={!!already}
-            aria-describedby={already ? inputId + "-msg" : undefined}
+            aria-invalid={!!already || !!error}
+            aria-describedby={already ? inputId + "-msg" : error ? inputId + "-need" : undefined}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -282,6 +289,11 @@ export function MethodList({
       {already && (
         <div className="field-required" id={inputId + "-msg"}>
           {already} is already in this list.
+        </div>
+      )}
+      {error && !already && (
+        <div className="field-required" id={inputId + "-need"} role="alert">
+          {error}
         </div>
       )}
     </div>

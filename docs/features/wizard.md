@@ -237,7 +237,7 @@ the other module keeps its own list (dropped when only one is chosen). The free-
 page (`.module-head`, 25px) is the one exception, sized to its frame.
 
 **Petty Cash Settings' pages (owner, 2026-11-18).** Step 5 is two pages, each its own sub-step in
-the side menu: **Sales** (the sales methods below; its Save & Next saves them and opens the next page)
+the side menu: **Sales** (the sales methods below; its Save & Next saves them and opens the next page - but each ticked Electronic / Delivery list needs at least one method first (the user, 2026-12-11, as Petty Cash Settings): nothing red on open; a refused Save & Next, or a refused jump past step 5, puts "Add at least one payment method, or untick Sales - Electronic Payment." / "Add at least one delivery method, or untick Sales - Delivery." under the empty list with a red outline and focuses its field, and the line goes once one is added (`missingSalesMethods`, part of `isStepComplete(5)`). Save & Exit still saves an empty list; finalize's step 5 gap stops it there)
 and **Opening Balance** (the start date and the balance; Back returns to Sales, Save & Next saves both
 and moves on). The wizard holds which page shows (`pettySub`), landing on Opening Balance when coming
 back from a later step; a refused jump past step 5 for a missing balance opens it. A company keeping
