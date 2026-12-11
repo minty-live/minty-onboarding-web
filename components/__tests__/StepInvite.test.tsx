@@ -260,7 +260,8 @@ describe("pending invitations", () => {
     renderList([]);
     await userEvent.click(screen.getByRole("button", { name: "Go to invite" }));
     expect(screen.getByText("Pending invitations · 0")).toBeInTheDocument();
-    expect(screen.getByText("Sent and not yet accepted.")).toBeInTheDocument();
+    // no lead line under the title (the user, 2026-12-11)
+    expect(screen.queryByText("Sent and not yet accepted.")).not.toBeInTheDocument();
     expect(screen.getByText("No invitations waiting.")).toBeInTheDocument();
   });
 

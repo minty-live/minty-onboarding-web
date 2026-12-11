@@ -2548,7 +2548,6 @@ export function StepInvite({
             <div className="invite-list-title" id="invite-list-title">
               Pending invitations · {list.length}
             </div>
-            <p className="invite-list-lead">Sent and not yet accepted.</p>
           </div>
           {list.length === 0 ? (
             <p className="invite-list-empty">No invitations waiting.</p>

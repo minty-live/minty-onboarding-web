@@ -69,7 +69,7 @@ pettycashv3.entities WHERE id = '<id>';` — one row, `status = 'onboarding'`, t
 - [ ] Sending an invite with a non-ASCII email surfaces Flask's 400 through the wizard
       unchanged (this call proxies to Flask).
 - [ ] Under the form, the _Pending invitations · N_ card is always there, drawn as Settings →
-      Users' Invitations (2026-12-09): "Sent and not yet accepted.", "No invitations waiting." when
+      Users' Invitations (2026-12-09; no lead line under the title, 2026-12-11): "No invitations waiting." when
       none; each row the email, "name · role" and when it lapses, _Resend_ and _Cancel_ (stacked
       under the text below 640px, beside it from 640px). It is read from `GET /invite` each time
       the step opens: an invite sent from hub Settings shows after a reload; a failed read says so
