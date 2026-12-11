@@ -130,14 +130,6 @@ describe("clicking", () => {
     expect(onClick).toHaveBeenCalledWith(7);
   });
 
-  it("clamps the target to the group even when maxReached is beyond it", () => {
-    const { tile, onClick } = setup({ current: 9, maxReached: 9 });
-    // current === 9 makes everything unclickable, so assert the clamp through the
-    // reachable case instead.
-    expect(tile(5)).toBeTruthy();
-    expect(onClick).not.toHaveBeenCalled();
-  });
-
   it("falls back to the first id when no sub-step has been reached", async () => {
     const { tile, onClick } = setup({ current: 4, maxReached: 4 });
     // Petty Cash (5,6,7) is not reachable at maxReached 4, so nothing happens --
@@ -150,15 +142,10 @@ describe("clicking", () => {
     expect(entered.onClick).toHaveBeenCalledWith(5);
   });
 
-  it("stops every step being clickable once on All Set", async () => {
-    // Onboarding is finished at 9. Completed steps keep their "done" look rather
-    // than turning into locks, but none of them navigate anywhere.
-    const { tile, tiles, onClick } = setup({ current: 9, maxReached: 9 });
-    for (const el of tiles()) expect(el.className).toContain("not-clickable");
-    expect(tile(1).className).toContain("done");
-    expect(tile(1).className).not.toContain("locked");
-    await userEvent.click(tile(1));
-    expect(onClick).not.toHaveBeenCalled();
+  it("draws no rail at all on All Set", () => {
+    // Onboarding is finished at 9: the step tiles are hidden, not just made unclickable.
+    const { container } = setup({ current: 9, maxReached: 9 });
+    expect(container.querySelector(".stepper")).toBeNull();
   });
 });
 

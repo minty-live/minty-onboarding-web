@@ -50,6 +50,11 @@ export default function Stepper({ current, onClick, maxReached, displaySteps }: 
     };
   }, [current, maxReached]);
 
+  // "All Set" (9) is the end of onboarding: there is nowhere left to go, so the rail is not
+  // drawn at all (user, 2026-12-11). The screen's own "Go to <step>" links (returnToStep)
+  // stay the one way back when finalize refuses.
+  if (current === 9) return null;
+
   return (
     <div
       className="stepper"
@@ -63,9 +68,7 @@ export default function Stepper({ current, onClick, maxReached, displaySteps }: 
         const status = isDone ? "done" : isActive ? "active" : "todo";
         const firstId = d.ids[0];
         const reachable = firstId <= maxReached;
-        // Once on "All Set" (9), onboarding is finished — no step is clickable
-        // anymore, but completed steps keep their "done" look (not the lock).
-        const clickable = reachable && current !== 9;
+        const clickable = reachable;
         // For a grouped tile (e.g. Petty Cash = steps 5,6,7), land on the
         // sub-step the user was actually on rather than always the first: the
         // current sub-step if we're inside the group, otherwise the furthest

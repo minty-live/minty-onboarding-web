@@ -150,8 +150,9 @@ test("walks from Connect to All Set and finalizes the disposable entity", async 
     await page.getByRole("button", { name: "Complete" }).click();
 
     // --- 9. All Set ---
-    await expect(activeTile(page)).toHaveAttribute("data-step-key", "9");
     await expect(page.locator("h2.allset-title")).toHaveText("You're all set!");
+    // The step rail is hidden on All Set (user, 2026-12-11).
+    await expect(page.locator(".stepper")).toHaveCount(0);
     expect(fake.posted["bill-codes"]).toEqual([
       { entity_id: creds.entityId, selected_codes: ["300", "310", "469"] },
     ]);

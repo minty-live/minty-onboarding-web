@@ -165,9 +165,11 @@ director_account_id, cash_sale_contact_id, director_contact_id,
 discrepancy_contact_id FROM pettycashv3.entity_pettycash_settings WHERE entity_id =
 '<id>';` — one row per entity; step 5 fills `opening_balance`/`start_date`, step 6
       the four account columns, step 7 the three contact columns.
-- [ ] Step 1's one ⓘ box: _Choose your currency carefully: you can't change it after setup is
-      finished._ (owner, 2026-12-09), read as the Currency field's description; with Xero linked
-      the box says the Xero lock instead (still one box).
+- [ ] Step 1: no ⓘ box; beside the Currency label, in red, _You cannot change currency after
+      set up is complete._ (owner, 2026-12-09; the user, 2026-12-11), read as the field's
+      description and wrapping under the label at 360px; with Xero linked an ⓘ box says the
+      Xero lock instead and the red line is gone.
+- [ ] Step 9 (All Set): the step rail is not drawn (the user, 2026-12-11).
 - [ ] Step 1: picking a country fills an EMPTY Currency with that country's currency and
       never replaces one already chosen; `entities.timezone` holds the
       country's zone (Philippines -> `Asia/Manila`), whatever the browser's.

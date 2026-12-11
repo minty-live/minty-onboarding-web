@@ -122,8 +122,8 @@ const SCREENS: Record<string, Screen> = {
     step: 1,
     acc: MINTY,
     subtitle: "Let's start by creating your first entity.",
-    // the currency is fixed once onboarding ends (owner, 2026-12-09)
-    box: "Choose your currency carefully: you can't change it after setup is finished.",
+    // no box: the currency note sits in red beside its label (the user, 2026-12-11)
+    box: null,
   },
   "2 Free trial": {
     step: 2,

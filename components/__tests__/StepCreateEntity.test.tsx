@@ -228,17 +228,20 @@ describe("StepCreateEntity -- countries Minty is not offered in (the user, 2026-
   });
 });
 
-const FIXED_NOTE = "Choose your currency carefully: you can't change it after setup is finished.";
+const FIXED_NOTE = "You cannot change currency after set up is complete.";
 
 describe("StepCreateEntity -- the currency can't change after setup (owner, 2026-12-09)", () => {
-  it("says so in the screen's one box, which describes the Currency field", async () => {
+  it("says so in red beside the Currency label, with no box (the user, 2026-12-11)", async () => {
     const { byId, container } = renderStep();
-    expect(container.querySelector(".info-box")).toHaveTextContent(FIXED_NOTE);
-    expect(container.querySelectorAll(".info-box")).toHaveLength(1);
+    const note = byId("entity-currency-note");
+    expect(note).toHaveTextContent(FIXED_NOTE);
+    expect(note).toHaveClass("field-label-note");
+    expect(note.closest(".field-label-row")?.querySelector("label")).toHaveTextContent("Currency");
+    expect(container.querySelector(".info-box")).toBeNull();
     expect(byId("entity-currency")).toHaveAttribute("aria-describedby", "entity-currency-note");
   });
 
-  it("keeps the box when the missing-currency message shows, which then describes the field", async () => {
+  it("keeps the note when the missing-currency message shows, which then describes the field", async () => {
     const { byId } = renderStep();
     await userEvent.type(byId("entity-name"), "Acme Ltd");
     await userEvent.click(saveNext());

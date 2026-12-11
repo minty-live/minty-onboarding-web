@@ -276,16 +276,11 @@ export function StepCreateEntity({
         <h2>Basic Information</h2>
         <p>Let&apos;s start by creating your first entity.</p>
       </div>
-      {/* The screen's one box (copy rule, 2026-11-26): the currency is fixed once onboarding ends
-          (owner, 2026-12-09; both APIs refuse a change), or - while Xero is linked - already held. */}
-      {currencyLocked ? (
+      {/* While Xero is linked the currency is already held, and the screen's one box says so. */}
+      {currencyLocked && (
         <InfoBox id="entity-currency-locked">
           Xero is connected, so the currency stays the same as Xero&apos;s. To change it, disconnect
           Xero first.
-        </InfoBox>
-      ) : (
-        <InfoBox id="entity-currency-note">
-          Choose your currency carefully: you can&apos;t change it after setup is finished.
         </InfoBox>
       )}
       <div className="form-stack">
@@ -348,13 +343,22 @@ export function StepCreateEntity({
           )}
         </div>
         <div className={"field" + (messageFor("entity-currency") ? " field-error" : "")}>
-          <label htmlFor="entity-currency">
-            Currency
-            <span className="req" aria-hidden>
-              *
-            </span>
-            <span className="sr-only"> (required)</span>
-          </label>
+          <div className="field-label-row">
+            <label htmlFor="entity-currency">
+              Currency
+              <span className="req" aria-hidden>
+                *
+              </span>
+              <span className="sr-only"> (required)</span>
+            </label>
+            {/* The currency is fixed once onboarding ends (owner, 2026-12-09; both APIs refuse a
+                change): said in red beside the label, not in a box (the user, 2026-12-11). */}
+            {!currencyLocked && (
+              <span className="field-label-note" id="entity-currency-note">
+                You cannot change currency after set up is complete.
+              </span>
+            )}
+          </div>
           <MintySelect
             id="entity-currency"
             value={s.currency}

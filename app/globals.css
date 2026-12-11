@@ -481,6 +481,19 @@ textarea {
   font-weight: 600;
   color: var(--ink-2);
 }
+/* A label with a note beside it (step 1's Currency, the user 2026-12-11): wraps under it on a phone. */
+.field-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+.field-label-note {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-status-danger-ink);
+}
 .field label .field-optional {
   font-weight: 400;
   color: var(--muted);
