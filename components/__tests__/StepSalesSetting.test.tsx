@@ -308,7 +308,11 @@ describe("StepSalesSetting -- Sales, then Opening Balance", () => {
       "Count the cash in your petty cash box at the start of that day and enter it here. Minty tracks every expense and top-up from this amount.",
     );
     expect(screen.queryByRole("button", { name: /Watch how/ })).toBeNull();
-    expect(container.querySelector(".mdp-today-tag")).toBeNull();
+    // The shared @minty/shared DatePicker (v0.65), named by its "Start date" label.
+    const trigger = container.querySelector("[data-date-picker-trigger]");
+    expect(trigger).not.toBeNull();
+    expect(trigger).toHaveAccessibleName(/^Start date/);
+    expect(container.querySelector("[data-date-picker-today]")).toBeNull();
     expect(screen.queryByText(/put today/)).toBeNull();
   });
 

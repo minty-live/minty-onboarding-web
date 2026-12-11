@@ -3,11 +3,11 @@
 // Step content components. Each receives { state, set, next, back }.
 import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
 import { useAmountInput } from "@minty/shared/amountInput";
+import { DatePicker } from "@minty/shared/ui";
 import AutofillButton from "./AutofillButton";
 import Icon from "./Icon";
 import MintySelect, { focusField } from "./MintySelect";
 import PhoneField, { phoneFieldError } from "./PhoneField";
-import MintyDatePicker from "./MintyDatePicker";
 import Confetti, { type BurstOrigin } from "./Confetti";
 import BillingSheet from "./BillingSheet";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -1389,8 +1389,13 @@ export function StepSalesSetting({
             className={"pc-field" + (showDateError && dateIsFuture ? " field-error" : "")}
             ref={dateRef}
           >
-            <div className="pc-sub">Start date</div>
-            <MintyDatePicker
+            <div className="pc-sub" id="opening-date-label">
+              Start date
+            </div>
+            <DatePicker
+              id="opening-date"
+              aria-labelledby="opening-date-label opening-date"
+              invalid={showDateError && dateIsFuture}
               todayTag={false}
               value={p.openingDate || ""}
               onChange={(v) => {

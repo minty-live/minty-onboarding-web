@@ -99,7 +99,7 @@ for (const width of [360, 1440] as const) {
     await expect(page.getByText("Petty Cash Opening Balance")).toBeVisible();
 
     await expect(page.getByText("Start date", { exact: true })).toBeVisible();
-    await expect(page.locator(".mdp-today-tag")).toHaveCount(0);
+    await expect(page.locator("[data-date-picker-today]")).toHaveCount(0);
     await expect(page.getByLabel(/Cash in your petty cash box on that day/)).toBeVisible();
     await expect(page.getByRole("button", { name: /Watch how/ })).toHaveCount(0);
 

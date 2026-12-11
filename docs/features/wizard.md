@@ -25,8 +25,9 @@ on its own, which chose its accounts in step 4 and has no Xero contacts) and sho
 that module was chosen (`getDisplaySteps`); `isStepComplete` decides the ticks. Each screen's chrome (the
 Save & Next / Save & Exit buttons, the errors) is `components/steps/StepChrome.tsx`;
 shared fields in `components/steps/pettyCashFields.tsx`, the pricing in
-`components/steps/modulePricing.tsx`; selects and the date picker are the app's own
-(`MintySelect`, `MintyDatePicker`).
+`components/steps/modulePricing.tsx`; selects are the app's own (`MintySelect`); the date picker is
+`@minty/shared/ui`'s `DatePicker` (v0.65, 2026-12-11; the app's `MintyDatePicker` it came from is
+deleted), the same one as minty-web's Petty Cash Settings.
 
 ### Phone Number (Step 1, `components/PhoneField.tsx`, since 2026-10-12)
 
@@ -264,7 +265,8 @@ company chose its Petty Cash codes in X3, so its step 6 stays the daily-closing 
 `components/__tests__/StepPettyCodes.test.tsx`, `lib/__tests__/wizardSteps.test.ts`.
 
 **Opening Balance (owner, 2026-11-26).** "Tell Minty how much cash you're starting with."; **Start
-date** (the server's today by default, no TODAY badge: `MintyDatePicker`'s `todayTag={false}`) and
+date** (the server's today by default, no TODAY badge: the shared `DatePicker`'s `todayTag={false}`, named by its label and drawn with
+the danger ring while a future day is refused) and
 **Cash in your petty cash box on that day** (required). The ⓘ box: "Count the cash in your petty cash
 box at the start of that day and enter it here. Minty tracks every expense and top-up from this
 amount." plus **Watch how (1 min)**, a video pop-up (`components/steps/OpeningVideo.tsx`) drawn only
@@ -274,7 +276,7 @@ stays **not set** (never 0), the step's draft is cleared, `pettyCash.openingSkip
 complete (`isStepComplete`) and the wizard moves on; a refusal is a toast and the page stays. Resume
 reads `GET /state`'s `opening_skipped`. A balance saved later clears the skip (both here and in the
 API). The company's first petty cash report then asks for the date and the amount (minty-petty-cash-web,
-`PUT /opening-balance`). Tests: `StepSalesSetting.test.tsx`, `MintyDatePicker.test.tsx`,
+`PUT /opening-balance`). Tests: `StepSalesSetting.test.tsx` (the picker itself is tested in @minty/shared),
 `OpeningVideo.test.tsx`, `wizardSteps.test.ts`, e2e `opening-balance.spec.ts` (360 and 1440 px).
 
 **Step 5's sales methods follow the business type (owner, 2026-11-11) and the sales accounts
