@@ -657,7 +657,16 @@ export default function BillingSheet({
      * a row that does not exist and leave Confirm disabled with nothing on screen
      * explaining why. An EXPIRED card is never preselected either (owner, 2026-12-03) - see
      * `firstChoosableCard`. */
-    setChosen(firstChoosableCard(list, nominatedId, data.default_id));
+    /* ONE CARD PER SUBSCRIBER (`MULTI_BILLING_ACCOUNTS` off, owner 2026-12-12): the one
+     * account's card is what this company is charged to - shown read only, and confirmed as
+     * it is (never an expired one). */
+    const one = !MULTI_BILLING_ACCOUNTS ? (data.accounts || [])[0] : undefined;
+    if (one) {
+      const charged = list.find((m) => m.id === one.default_id);
+      setChosen(charged && !charged.expired ? charged.id : "");
+    } else {
+      setChosen(firstChoosableCard(list, nominatedId, data.default_id));
+    }
     return list;
   }, [token, nominatedId]);
 
@@ -841,14 +850,19 @@ export default function BillingSheet({
      note at the top of the file. `is-list` is the fallback while the wallet loads, so the
      dialog does not resize under the payer the moment it knows what to show. */
   const stage = saved ? "done" : adding ? "form" : "list";
-  /* One account per payer (`MULTI_BILLING_ACCOUNTS` off): a payer who has one adds a card TO
-     it - "Add New Card" never opens a second. With none, the form opens their first. */
+  /* One account per payer, ONE CARD (`MULTI_BILLING_ACCOUNTS` off, owner 2026-12-12): a payer
+     who has one sees the card it charges, read only ("Charged to"), and "Change card" - the
+     card they save REPLACES it (the server detaches the old one), on that account. With none,
+     "Add card" opens their first account, once, for every entity they pay for. */
   const oneAccount = !MULTI_BILLING_ACCOUNTS && accounts.length > 0 ? accounts[0] : null;
-  const formTitle = oneAccount
-    ? oneAccount.billing_company
-      ? `Add a card to ${oneAccount.billing_company}`
-      : "Add a card"
-    : "New billing account";
+  const charged = oneAccount ? (methods.find((m) => m.id === oneAccount.default_id) ?? null) : null;
+  const listTitle = MULTI_BILLING_ACCOUNTS || !oneAccount ? "Payment Methods" : "Payment method";
+  const listLabel = MULTI_BILLING_ACCOUNTS || !oneAccount ? "Payment methods" : "Payment method";
+  const formTitle = MULTI_BILLING_ACCOUNTS
+    ? "New billing account"
+    : charged
+      ? "Change card"
+      : "Add card";
 
   const body = (
     <div
@@ -862,9 +876,7 @@ export default function BillingSheet({
         className={`billing-sheet is-${stage}`}
         role="dialog"
         aria-modal="true"
-        aria-label={
-          stage === "done" ? "Card added" : stage === "form" ? formTitle : "Payment methods"
-        }
+        aria-label={stage === "done" ? "Card added" : stage === "form" ? formTitle : listLabel}
       >
         <div className="billing-head">
           <div className="billing-headtext">
@@ -877,7 +889,7 @@ export default function BillingSheet({
                 Nothing on the success card — 01-J carries its own heading, in two
                 colours, and a second title above it would be a heading for a heading. */}
             {loading || stage === "done" ? null : (
-              <p className="billing-title">{adding ? formTitle : "Payment Methods"}</p>
+              <p className="billing-title">{adding ? formTitle : listTitle}</p>
             )}
             {/* ON THE FORM ONLY, because that is where the frame draws one: what happens
                 to the card number, worded identically in Minty and the payer portal — the
@@ -964,78 +976,92 @@ export default function BillingSheet({
                 the bottom — by hiding the choice the dialog exists to offer. A scroll
                 container keeps the sheet inside the viewport AND keeps the rows the design
                 draws; the toggle went with it. */}
+            {!MULTI_BILLING_ACCOUNTS && oneAccount ? (
+              <p className="billing-pm-metalabel">Charged to</p>
+            ) : null}
             <ul className="billing-list" id="billing-pm-list">
-              {methods.map((m) => {
-                const company = companyByCard.get(m.id);
-                return (
-                  <li key={m.id}>
-                    <label
-                      className={
-                        "billing-pm" +
-                        (chosen === m.id ? " is-chosen" : "") +
-                        (m.expired ? " is-blocked" : "")
-                      }
-                    >
-                      <input
-                        type="radio"
-                        name="billing-pm"
-                        value={m.id}
-                        checked={chosen === m.id}
-                        disabled={saving || Boolean(m.expired)}
-                        onChange={() => setChosen(m.id)}
-                      />
-                      <CardBrand brand={m.brand} label={m.brand_label} />
-                      <span className="billing-pm-main">
-                        {/* "Visa ending in 4121" — composed here rather than taken from
+              {(!MULTI_BILLING_ACCOUNTS && oneAccount ? (charged ? [charged] : []) : methods).map(
+                (m) => {
+                  const readOnly = !MULTI_BILLING_ACCOUNTS && Boolean(oneAccount);
+                  const company = companyByCard.get(m.id);
+                  return (
+                    <li key={m.id}>
+                      <label
+                        className={
+                          "billing-pm" +
+                          (chosen === m.id ? " is-chosen" : "") +
+                          (m.expired ? " is-blocked" : "")
+                        }
+                      >
+                        {readOnly ? null : (
+                          <input
+                            type="radio"
+                            name="billing-pm"
+                            value={m.id}
+                            checked={chosen === m.id}
+                            disabled={saving || Boolean(m.expired)}
+                            onChange={() => setChosen(m.id)}
+                          />
+                        )}
+                        <CardBrand brand={m.brand} label={m.brand_label} />
+                        <span className="billing-pm-main">
+                          {/* "Visa ending in 4121" — composed here rather than taken from
                             the server's `label`, which is the one-line form
                             ("Visa •••• 4121") used where a card has to fit in a sentence.
                             A wallet has no last4 to end in, so it keeps the server's. */}
-                        <span className="billing-pm-label">
-                          {m.last4 ? (
-                            <>
-                              {m.brand_label}{" "}
-                              <span className="card-last4">ending in {m.last4}</span>
-                            </>
-                          ) : (
-                            m.label
-                          )}
-                        </span>
-                        {m.expiry ? (
-                          <span className="billing-pm-meta">
-                            <span className="billing-pm-metalabel">Expire on</span>
-                            {m.expiry}
+                          <span className="billing-pm-label">
+                            {m.last4 ? (
+                              <>
+                                {m.brand_label}{" "}
+                                <span className="card-last4">ending in {m.last4}</span>
+                              </>
+                            ) : (
+                              m.label
+                            )}
                           </span>
-                        ) : (
-                          <span className="billing-pm-meta">{m.wallet_label || m.brand_label}</span>
-                        )}
-                        {/* Which billing account invoices on this card, when the payer has
+                          {m.expiry ? (
+                            <span className="billing-pm-meta">
+                              <span className="billing-pm-metalabel">Expire on</span>
+                              {m.expiry}
+                            </span>
+                          ) : (
+                            <span className="billing-pm-meta">
+                              {m.wallet_label || m.brand_label}
+                            </span>
+                          )}
+                          {/* Which billing account invoices on this card, when the payer has
                             named one. Absent for everybody who has never opened a second
                             account, which is the case the design draws. */}
-                        {company ? <span className="billing-pm-company">{company}</span> : null}
-                      </span>
-                      {/* The flags, as PILLS rather than words appended to the meta line.
+                          {company ? <span className="billing-pm-company">{company}</span> : null}
+                        </span>
+                        {/* The flags, as PILLS rather than words appended to the meta line.
                           What a card IS to the account and when it stops working are facts
                           about the card, not part of its expiry date, and the same rail in
                           the same order carries them in Minty and the payer portal.
 
                           An expired card is listed, flagged, and cannot be chosen (owner,
                           2026-12-03): it could only decline, and the API refuses it. */}
-                      <span className="billing-pm-flags">
-                        {m.expires_soon && !m.expired ? (
-                          <span className="billing-pm-flag is-soon">Expiring soon</span>
-                        ) : null}
-                        {m.expired ? (
-                          <span className="billing-pm-flag is-expired">Expired</span>
-                        ) : null}
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
+                        <span className="billing-pm-flags">
+                          {m.expires_soon && !m.expired ? (
+                            <span className="billing-pm-flag is-soon">Expiring soon</span>
+                          ) : null}
+                          {m.expired ? (
+                            <span className="billing-pm-flag is-expired">Expired</span>
+                          ) : null}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                },
+              )}
             </ul>
 
             <button type="button" className="billing-add" onClick={openCardForm} disabled={saving}>
-              Add New Card
+              {MULTI_BILLING_ACCOUNTS || !oneAccount
+                ? "Add New Card"
+                : charged
+                  ? "Change card"
+                  : "Add card"}
             </button>
 
             {error ? (

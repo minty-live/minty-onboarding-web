@@ -79,9 +79,14 @@ from the browser's location, so a Hong Kong payer on a US-set browser met "Unite
 **One subscriber = one billing account, for now** (owner, 2026-12-12; `MULTI_BILLING_ACCOUNTS`
 in `lib/billing.ts`, shipped `false`). The billing sheet shows the payer's OLDEST account and
 its cards (plus cards on no account) only (`oneAccountOnly`), and its _Add New Card_ adds a card
-TO that account - titled "Add a card to <company>", no email or company fields, the card sent
-with `billing_group_id` - instead of opening another. A payer with no account still gets the
+TO that account - no email or company fields, the card sent with `billing_group_id` - instead
+of opening another. A payer with no account still gets the
 "New billing account" form. minty-web and minty-subscription-api carry the same switch.
+**And one card** (owner, 2026-12-12, same switch): with an account the sheet is "Payment method" -
+"Charged to" the account's card, read only (no radio, no other card), Confirm, and _Change card_
+(_Add card_ when it has none; an expired card shuts Confirm). The card saved there REPLACES the
+account's card (the server detaches the old one), titled "Change card"; a payer with no account
+gets the first-account form titled "Add card". Step 2's summary link reads _Change card_.
 
 **Countries Minty is not offered in** (the user, 2026-12-09: the EU, the EEA, the UK and their
 territories, Switzerland - `country_info.is_active` false). Step 1's Country lists only the

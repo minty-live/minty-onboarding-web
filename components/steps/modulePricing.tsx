@@ -17,7 +17,7 @@ import Icon from "../Icon";
 import { formatAmount } from "@/lib/amount";
 import { MODULE_ID_BY_CODE } from "../../lib/modules";
 import type { ModuleId, Plan, PlanCatalog } from "../../lib/api";
-import type { PaymentMethod } from "../../lib/billing";
+import { MULTI_BILLING_ACCOUNTS, type PaymentMethod } from "../../lib/billing";
 
 /** One module card in the picker. `price` is the static fallback copy. */
 export type ModuleCard = {
@@ -284,8 +284,9 @@ export function ModuleSubscriptionSummary({
                 the card. Added because without it a payer who picks the wrong card on
                 this step cannot correct it until onboarding is over and they find the
                 payer portal. */}
+            {/* One card per subscriber (2026-12-12): the card every entity is charged to. */}
             <button type="button" className="sub-pay-change" onClick={onOpenBilling}>
-              Change
+              {MULTI_BILLING_ACCOUNTS ? "Change" : "Change card"}
             </button>
           </span>
         ) : (

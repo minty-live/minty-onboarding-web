@@ -1,6 +1,7 @@
 // ONE SUBSCRIBER = ONE BILLING ACCOUNT (owner, 2026-12-12), `MULTI_BILLING_ACCOUNTS` off: the
-// sheet shows the payer's oldest account and its cards only, and "Add New Card" adds a card TO
-// that account - it never opens a second. A payer with none still opens their first.
+// sheet shows the payer's oldest account only, AND ONE CARD: the card it charges, read only
+// ("Charged to"), with "Change card" - the card saved replaces it, on that account, never a
+// second account. A payer with none still opens their first ("Add card").
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -81,25 +82,39 @@ describe("the sheet's Add New Card", () => {
     });
   }
 
-  it("with an account, adds a card to it", async () => {
+  it("with an account: its card, read only, Charged to - and Change card", async () => {
     const user = userEvent.setup();
     wallet({ accounts: [OLDEST, NEWER], methods: [A1, B1] });
     render(<BillingSheet token="t" entityId="e1" onClose={vi.fn()} onDone={vi.fn()} />);
 
-    // Only the oldest account's card is listed.
+    const sheet = await screen.findByRole("dialog", { name: "Payment method" });
     expect(await screen.findByText("ending in 1111")).toBeInTheDocument();
+    expect(screen.getByText("Charged to")).toBeInTheDocument();
+    // Nothing to choose: no other card, no radio.
     expect(screen.queryByText("ending in 2222")).toBeNull();
+    expect(sheet.querySelector('input[type="radio"]')).toBeNull();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "Add New Card" }));
+    await user.click(screen.getByRole("button", { name: "Change card" }));
 
-    expect(screen.getByRole("dialog", { name: "Add a card to Acme Ltd" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Change card" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "New billing account" })).toBeNull();
   });
 
-  it("with none, opens the first billing account", async () => {
+  it("with an account whose card expired: Confirm shut, Change card offered", async () => {
+    const expired = { ...A1, expired: true };
+    wallet({ accounts: [OLDEST], methods: [expired] });
+    render(<BillingSheet token="t" entityId="e1" onClose={vi.fn()} onDone={vi.fn()} />);
+
+    expect(await screen.findByText("Expired")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Change card" })).toBeInTheDocument();
+  });
+
+  it("with none: Add card opens the first billing account", async () => {
     wallet({ accounts: [], methods: [] });
     render(<BillingSheet token="t" entityId="e1" onClose={vi.fn()} onDone={vi.fn()} />);
 
-    expect(await screen.findByRole("dialog", { name: "New billing account" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Add card" })).toBeInTheDocument();
   });
 });
