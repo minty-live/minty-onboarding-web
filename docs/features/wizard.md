@@ -398,6 +398,10 @@ Complete the sheet and the company DOES get its subscriber: the confirm is made 
 before the module rows exist, so the engine lands the stamp at finalize
 (`store.confirmed_payer_for_entity`, asked by company rather than by whoever finished - so
 a wizard completed by a different member still credits the person who agreed to pay).
+**Card saved AND billing authorised confirms the step-2 modules** (the owner, 2026-12-12; minty-
+subscription-api, per-module activation): each module picked at step 2 is confirmed to continue
+after its trial (`confirmed_at` and an `activate` consent row, source `onboarding`) - at
+finalize, or at a later _Add Payment Now_. Saving a card alone confirms nothing.
 
 **A failed finalize is shown, not hidden (2026-10-06).** `completeOnboarding` checks
 `res.ok`; a failed finalize (or a network error) resolves `{ok: false, error}`, and the
