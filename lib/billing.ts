@@ -110,6 +110,31 @@ export type BillingAccountChoice = {
   company?: string | null;
 };
 
+/**
+ * ONE SUBSCRIBER = ONE BILLING ACCOUNT (owner, 2026-12-12). The API still holds several accounts
+ * per payer, kept for later; while this is false the sheet shows the payer's OLDEST account only
+ * (`oneAccountOnly` - a payer who opened several before the rule sees the first and its cards),
+ * and "Add New Card" puts the card on that account rather than opening another. A payer with
+ * none still opens their first. minty-web's `lib/billingAccountRule.ts` and
+ * minty-subscription-api's `store.MULTI_BILLING_ACCOUNTS` hold the same rule.
+ */
+export const MULTI_BILLING_ACCOUNTS = false;
+
+/** The wallet as the sheet may show it: everything, or the oldest account and the cards a
+ *  company could be put on without landing on another account (its own, and loose ones). */
+export function oneAccountOnly(data: BillingAccountsResponse): BillingAccountsResponse {
+  const accounts = data.accounts || [];
+  if (MULTI_BILLING_ACCOUNTS || accounts.length <= 1) return data;
+  const [oldest, ...others] = accounts; // the API lists them oldest first
+  const own = new Set((oldest.cards || []).map((c) => c.id));
+  const elsewhere = new Set(others.flatMap((a) => (a.cards || []).map((c) => c.id)));
+  return {
+    ...data,
+    accounts: [oldest],
+    methods: (data.methods || []).filter((m) => own.has(m.id) || !elsewhere.has(m.id)),
+  };
+}
+
 //  ── Calls ───────────────────────────────────────────────────────────
 
 /** An error whose `message` is safe to show the payer as written. */
@@ -240,7 +265,9 @@ export function confirmCardSetup(
 export function fetchBillingAccounts(
   token: string | null | undefined,
 ): Promise<BillingAccountsResponse> {
-  return call<BillingAccountsResponse>(token, "/api/onboarding/billing/accounts");
+  return call<BillingAccountsResponse>(token, "/api/onboarding/billing/accounts").then(
+    oneAccountOnly,
+  );
 }
 
 /**

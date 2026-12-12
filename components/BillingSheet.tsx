@@ -27,6 +27,7 @@ import {
   confirmCardSetup,
   fetchBillingAccounts,
   firstChoosableCard,
+  MULTI_BILLING_ACCOUNTS,
   startCardSetup,
   type BillingAccount,
   type BillingAccountChoice,
@@ -223,9 +224,23 @@ type CardFormProps = {
   country?: string;
   /** The countries the address form may offer (the setup intent's). */
   countries?: string[];
+  /**
+   * One account per payer (`MULTI_BILLING_ACCOUNTS` off): the account the card goes on. The form
+   * is then "add a card" - no email or company, since nothing new is opened - and the card is
+   * saved onto this account by id. Absent, the form opens a new billing account.
+   */
+  account?: BillingAccount | null;
 };
 
-function CardForm({ setupIntent, onSaved, onBack, busyLabel, country, countries }: CardFormProps) {
+function CardForm({
+  setupIntent,
+  onSaved,
+  onBack,
+  busyLabel,
+  country,
+  countries,
+  account,
+}: CardFormProps) {
   // Stable per country and list: a new options object on every render would make Stripe update
   // the element each time.
   const addressElementOptions = useMemo(
@@ -261,6 +276,7 @@ function CardForm({ setupIntent, onSaved, onBack, busyLabel, country, countries 
    * address works is sending to it — so this catches typos, not edge cases.
    */
   const validate = () => {
+    if (account) return true; // adding a card to an account: there is no identity to check
     const next = { email: "", company: "" };
     const e = email.trim();
     const c = company.trim();
@@ -320,10 +336,13 @@ function CardForm({ setupIntent, onSaved, onBack, busyLabel, country, countries 
       // `payment_method` is a string unless the intent was expanded, which this one is
       // not; the object form is narrowed to its id for the same reason.
       const pm = confirmed?.payment_method;
-      await onSaved(confirmed?.id || setupIntent, typeof pm === "string" ? pm : pm?.id, {
-        email: email.trim() || null,
-        company: company.trim() || null,
-      });
+      await onSaved(
+        confirmed?.id || setupIntent,
+        typeof pm === "string" ? pm : pm?.id,
+        account
+          ? { billingGroupId: account.id }
+          : { email: email.trim() || null, company: company.trim() || null },
+      );
     } catch (err) {
       setError(
         reason(
@@ -341,60 +360,64 @@ function CardForm({ setupIntent, onSaved, onBack, busyLabel, country, countries 
        rather than a native bubble in the corner of the viewport, which on a portalled
        dialog can render somewhere the payer is not looking. */
     <form onSubmit={submit} className="billing-form" noValidate>
-      <div className="billing-field">
-        <label className="billing-label" htmlFor="billing-email">
-          Email
-          <span className="req" aria-hidden>
-            *
-          </span>
-        </label>
-        <input
-          id="billing-email"
-          className={"billing-input" + (fieldErrors.email ? " is-invalid" : "")}
-          {...emailInput.props}
-          required
-          placeholder="name@company.com"
-          value={email}
-          disabled={busy}
-          aria-invalid={fieldErrors.email ? true : undefined}
-          aria-describedby={emailMessage ? "billing-email-error" : undefined}
-        />
-        {emailMessage ? (
-          <p className="billing-fielderror" id="billing-email-error">
-            {emailMessage}
-          </p>
-        ) : null}
-      </div>
+      {account ? null : (
+        <>
+          <div className="billing-field">
+            <label className="billing-label" htmlFor="billing-email">
+              Email
+              <span className="req" aria-hidden>
+                *
+              </span>
+            </label>
+            <input
+              id="billing-email"
+              className={"billing-input" + (fieldErrors.email ? " is-invalid" : "")}
+              {...emailInput.props}
+              required
+              placeholder="name@company.com"
+              value={email}
+              disabled={busy}
+              aria-invalid={fieldErrors.email ? true : undefined}
+              aria-describedby={emailMessage ? "billing-email-error" : undefined}
+            />
+            {emailMessage ? (
+              <p className="billing-fielderror" id="billing-email-error">
+                {emailMessage}
+              </p>
+            ) : null}
+          </div>
 
-      <div className="billing-field">
-        <label className="billing-label" htmlFor="billing-company">
-          Billing company
-          <span className="req" aria-hidden>
-            *
-          </span>
-        </label>
-        <input
-          id="billing-company"
-          className={"billing-input" + (fieldErrors.company ? " is-invalid" : "")}
-          type="text"
-          required
-          autoComplete="organization"
-          placeholder="Company name"
-          value={company}
-          onChange={(e) => {
-            setCompany(e.target.value);
-            if (fieldErrors.company) setFieldErrors((f) => ({ ...f, company: "" }));
-          }}
-          disabled={busy}
-          aria-invalid={fieldErrors.company ? true : undefined}
-          aria-describedby={fieldErrors.company ? "billing-company-error" : undefined}
-        />
-        {fieldErrors.company ? (
-          <p className="billing-fielderror" id="billing-company-error">
-            {fieldErrors.company}
-          </p>
-        ) : null}
-      </div>
+          <div className="billing-field">
+            <label className="billing-label" htmlFor="billing-company">
+              Billing company
+              <span className="req" aria-hidden>
+                *
+              </span>
+            </label>
+            <input
+              id="billing-company"
+              className={"billing-input" + (fieldErrors.company ? " is-invalid" : "")}
+              type="text"
+              required
+              autoComplete="organization"
+              placeholder="Company name"
+              value={company}
+              onChange={(e) => {
+                setCompany(e.target.value);
+                if (fieldErrors.company) setFieldErrors((f) => ({ ...f, company: "" }));
+              }}
+              disabled={busy}
+              aria-invalid={fieldErrors.company ? true : undefined}
+              aria-describedby={fieldErrors.company ? "billing-company-error" : undefined}
+            />
+            {fieldErrors.company ? (
+              <p className="billing-fielderror" id="billing-company-error">
+                {fieldErrors.company}
+              </p>
+            ) : null}
+          </div>
+        </>
+      )}
 
       {/* The design draws the card fields inside their own bordered block under a
           "Payment method" heading, which is also the honest boundary: everything in here
@@ -818,6 +841,14 @@ export default function BillingSheet({
      note at the top of the file. `is-list` is the fallback while the wallet loads, so the
      dialog does not resize under the payer the moment it knows what to show. */
   const stage = saved ? "done" : adding ? "form" : "list";
+  /* One account per payer (`MULTI_BILLING_ACCOUNTS` off): a payer who has one adds a card TO
+     it - "Add New Card" never opens a second. With none, the form opens their first. */
+  const oneAccount = !MULTI_BILLING_ACCOUNTS && accounts.length > 0 ? accounts[0] : null;
+  const formTitle = oneAccount
+    ? oneAccount.billing_company
+      ? `Add a card to ${oneAccount.billing_company}`
+      : "Add a card"
+    : "New billing account";
 
   const body = (
     <div
@@ -832,11 +863,7 @@ export default function BillingSheet({
         role="dialog"
         aria-modal="true"
         aria-label={
-          stage === "done"
-            ? "Card added"
-            : stage === "form"
-              ? "New billing account"
-              : "Payment methods"
+          stage === "done" ? "Card added" : stage === "form" ? formTitle : "Payment methods"
         }
       >
         <div className="billing-head">
@@ -850,7 +877,7 @@ export default function BillingSheet({
                 Nothing on the success card — 01-J carries its own heading, in two
                 colours, and a second title above it would be a heading for a heading. */}
             {loading || stage === "done" ? null : (
-              <p className="billing-title">{adding ? "New billing account" : "Payment Methods"}</p>
+              <p className="billing-title">{adding ? formTitle : "Payment Methods"}</p>
             )}
             {/* ON THE FORM ONLY, because that is where the frame draws one: what happens
                 to the card number, worded identically in Minty and the payer portal — the
@@ -908,6 +935,7 @@ export default function BillingSheet({
                     busyLabel="Saving…"
                     country={country}
                     countries={intent.countries}
+                    account={oneAccount}
                   />
                 </Elements>
               ) : error ? (

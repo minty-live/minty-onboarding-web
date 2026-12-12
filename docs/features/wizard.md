@@ -76,6 +76,13 @@ The billing sheet's address (Stripe's AddressElement) starts on the company's St
 (`BillingSheet`'s `country` → `defaultValues`, since 2026-10-12). Left to itself Stripe guesses
 from the browser's location, so a Hong Kong payer on a US-set browser met "United States".
 
+**One subscriber = one billing account, for now** (owner, 2026-12-12; `MULTI_BILLING_ACCOUNTS`
+in `lib/billing.ts`, shipped `false`). The billing sheet shows the payer's OLDEST account and
+its cards (plus cards on no account) only (`oneAccountOnly`), and its _Add New Card_ adds a card
+TO that account - titled "Add a card to <company>", no email or company fields, the card sent
+with `billing_group_id` - instead of opening another. A payer with no account still gets the
+"New billing account" form. minty-web and minty-subscription-api carry the same switch.
+
 **Countries Minty is not offered in** (the user, 2026-12-09: the EU, the EEA, the UK and their
 territories, Switzerland - `country_info.is_active` false). Step 1's Country lists only the
 active ones (`GET /countries`), HK, SG, KR, AU, US first, then A-Z; the API refuses any other. The
