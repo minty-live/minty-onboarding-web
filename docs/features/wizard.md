@@ -265,8 +265,9 @@ company chose its Petty Cash codes in X3, so its step 6 stays the daily-closing 
 `components/__tests__/StepPettyCodes.test.tsx`, `lib/__tests__/wizardSteps.test.ts`.
 
 **Opening Balance (owner, 2026-11-26).** "Tell Minty how much cash you're starting with."; **Start
-date** (the server's today by default, no TODAY badge: the shared `DatePicker`'s `todayTag={false}`, named by its label and drawn with
-the danger ring while a future day is refused) and
+date** (the server's today by default, no TODAY badge: the shared `DatePicker`'s `todayTag={false}`, named by its label; a later
+day may be chosen since 2026-12-12 - the user: Minty's first report is the start date's and no other day's, so it opens on that
+day) and
 **Cash in your petty cash box on that day** (required). The ⓘ box: "Count the cash in your petty cash
 box at the start of that day and enter it here. Minty tracks every expense and top-up from this
 amount." plus **Watch how (1 min)**, a video pop-up (`components/steps/OpeningVideo.tsx`) drawn only

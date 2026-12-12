@@ -1186,13 +1186,11 @@ export function StepSalesSetting({
     p.openingBalance === null ||
     String(p.openingBalance).trim() === "";
 
-  // Server-authoritative "today" in Hong Kong time — caps the opening date so a
-  // future date can't be selected. Falls back to an HK date derived in the
-  // browser if the server call fails (the raw browser timezone isn't trusted).
-  const dateRef = useRef<HTMLDivElement>(null);
+  // Server-authoritative "today" in Hong Kong time: the opening date's default. A later day may be
+  // chosen (the user, 2026-12-12: the first report then opens on it). Falls back to an HK date
+  // derived in the browser if the server call fails (the raw browser timezone isn't trusted).
   const [serverToday, setServerToday] = useState("");
   const [serverTimeSettled, setServerTimeSettled] = useState(false);
-  const [showDateError, setShowDateError] = useState(false);
   const hkTodayFallback = (() => {
     try {
       return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(new Date());
@@ -1201,8 +1199,7 @@ export function StepSalesSetting({
       return toIsoDate(new Date());
     }
   })();
-  const openingMaxDate = serverToday || hkTodayFallback;
-  const dateIsFuture = !!p.openingDate && p.openingDate > openingMaxDate;
+  const openingToday = serverToday || hkTodayFallback;
   useEffect(() => {
     let cancelled = false;
     fetch(urlFor(`/api/onboarding/server-time`))
@@ -1227,7 +1224,7 @@ export function StepSalesSetting({
     set((prev) =>
       prev.pettyCash.openingDate
         ? {}
-        : { pettyCash: { ...prev.pettyCash, openingDate: openingMaxDate } },
+        : { pettyCash: { ...prev.pettyCash, openingDate: openingToday } },
     );
   }, [serverTimeSettled]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1300,15 +1297,6 @@ export function StepSalesSetting({
       return;
     }
     setShowBalanceError(false);
-    if (dateIsFuture) {
-      setShowDateError(true);
-      requestAnimationFrame(() => {
-        if (dateRef.current)
-          dateRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
-      return;
-    }
-    setShowDateError(false);
     if (saving) return;
     // Save everything on this step (sales methods + opening balance/date).
     if (typeof submitSalesMethods === "function") {
@@ -1399,7 +1387,7 @@ export function StepSalesSetting({
         ...p,
         electronicMethods: [...defaults.electronic],
         deliveryMethods: [...defaults.delivery],
-        openingDate: openingMaxDate || todayIso,
+        openingDate: openingToday || todayIso,
       },
     });
   };
@@ -1424,31 +1412,18 @@ export function StepSalesSetting({
           className={"pc-card" + (showBalanceError && balanceEmpty ? " is-error" : "")}
           ref={balanceRef}
         >
-          <div
-            className={"pc-field" + (showDateError && dateIsFuture ? " field-error" : "")}
-            ref={dateRef}
-          >
+          <div className="pc-field">
             <div className="pc-sub" id="opening-date-label">
               Start date
             </div>
             <DatePicker
               id="opening-date"
               aria-labelledby="opening-date-label opening-date"
-              invalid={showDateError && dateIsFuture}
               todayTag={false}
               value={p.openingDate || ""}
-              onChange={(v) => {
-                upd("openingDate", v);
-                setShowDateError(false);
-              }}
+              onChange={(v) => upd("openingDate", v)}
               placeholder="Select a date"
-              maxDate={openingMaxDate}
             />
-            {showDateError && dateIsFuture && (
-              <div className="field-required">
-                That day hasn&apos;t happened yet! Pick an earlier one?
-              </div>
-            )}
           </div>
           <div className={"pc-field" + (showBalanceError && balanceEmpty ? " field-error" : "")}>
             <label className="pc-sub" htmlFor="opening-balance-amount">
