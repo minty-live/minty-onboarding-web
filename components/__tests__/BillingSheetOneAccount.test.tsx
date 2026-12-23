@@ -84,7 +84,15 @@ describe("the sheet's Add New Card", () => {
 
   it("with an account: its card, read only, Charged to - and no Change card", async () => {
     wallet({ accounts: [OLDEST, NEWER], methods: [A1, B1] });
-    render(<BillingSheet token="t" entityId="e1" onClose={vi.fn()} onDone={vi.fn()} />);
+    render(
+      <BillingSheet
+        token="t"
+        entityId="e1"
+        moduleLabel="Petty Cash"
+        onClose={vi.fn()}
+        onDone={vi.fn()}
+      />,
+    );
 
     const sheet = await screen.findByRole("dialog", { name: "Payment method" });
     expect(await screen.findByText(`${A1.brand_label} 1111`)).toBeInTheDocument();
@@ -103,7 +111,15 @@ describe("the sheet's Add New Card", () => {
   it("with an account whose card expired: Confirm shut, and no Change card here", async () => {
     const expired = { ...A1, expired: true };
     wallet({ accounts: [OLDEST], methods: [expired] });
-    render(<BillingSheet token="t" entityId="e1" onClose={vi.fn()} onDone={vi.fn()} />);
+    render(
+      <BillingSheet
+        token="t"
+        entityId="e1"
+        moduleLabel="Petty Cash"
+        onClose={vi.fn()}
+        onDone={vi.fn()}
+      />,
+    );
 
     expect(await screen.findByText("Expired")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
@@ -112,7 +128,15 @@ describe("the sheet's Add New Card", () => {
 
   it("with none: Add card opens the first billing account", async () => {
     wallet({ accounts: [], methods: [] });
-    render(<BillingSheet token="t" entityId="e1" onClose={vi.fn()} onDone={vi.fn()} />);
+    render(
+      <BillingSheet
+        token="t"
+        entityId="e1"
+        moduleLabel="Petty Cash"
+        onClose={vi.fn()}
+        onDone={vi.fn()}
+      />,
+    );
 
     expect(await screen.findByRole("dialog", { name: "Add card" })).toBeInTheDocument();
   });

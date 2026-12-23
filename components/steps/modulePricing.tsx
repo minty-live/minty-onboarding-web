@@ -52,6 +52,14 @@ export const MODULES: ModuleCard[] = [
   },
 ];
 
+/** "Petty Cash", "Payment Request", or - with both - "SuperMinty", the name step 2 gives the
+ *  pair. One rule for every place that names the choice (All Set's sentence and row, the billing
+ *  sheet's "<Module> Activated"), so they cannot describe the same pick differently. */
+export function moduleLabelFor(ids: readonly string[]): string {
+  if (ids.length > 1) return "SuperMinty";
+  return MODULES.find((m) => m.id === ids[0])?.title || "your module";
+}
+
 // Backend module codes → the ids used by MODULES / state.modules above, so the
 // live plan catalog from /api/onboarding/plans can be matched to the picked cards.
 
@@ -185,6 +193,8 @@ type ModuleSubscriptionSummaryProps = {
   card: PaymentMethod | null | undefined;
   cardLoading: boolean;
   onOpenBilling: () => void;
+  /** Remove, under the card: the step asks, then takes this entity off it (2026-12-21). */
+  onRemoveCard: () => void;
 };
 
 export function ModuleSubscriptionSummary({
@@ -193,6 +203,7 @@ export function ModuleSubscriptionSummary({
   card,
   cardLoading,
   onOpenBilling,
+  onRemoveCard,
 }: ModuleSubscriptionSummaryProps) {
   const picked = pricedRows(catalog, selected);
 
@@ -294,6 +305,18 @@ export function ModuleSubscriptionSummary({
                 Change
               </button>
             ) : null}
+            {/* REMOVE UNDOES IT (the user, 2026-12-21: a red Remove, not an ×). Adding a card here
+                confirms the trial to continue after it ends; Remove takes this entity off the
+                card again - the trial then lapses at its end, the card stays on the billing
+                account. The step asks first. */}
+            <button
+              type="button"
+              className="sub-pay-remove"
+              aria-label="Remove card"
+              onClick={onRemoveCard}
+            >
+              Remove
+            </button>
           </span>
         ) : (
           /* A button, not a link: it opens a dialog rather than going anywhere, and a

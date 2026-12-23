@@ -55,8 +55,8 @@ disconnect of another company and that has to be asked for. It is minty-web's
 beside the title included — `public/assets/minty-dont.png`, the same art and the same
 100×130 as the Entity & Integration tab's, since the two dialogs say the same thing. `conflict_entity_id` and
 `conflict_can_move=1` are what make the offer possible; without them (no permission there,
-not development - Minty offers the move only when `APP_ENV=development` and refuses the release
-elsewhere, owner 2026-11-03 - or Minty could not say) the dialog only says to disconnect it from
+not development - Minty offers the move only when `APP_ENV=development` (local only since
+2026-12-22) and refuses the release elsewhere, owner 2026-11-03 - or Minty could not say) the dialog only says to disconnect it from
 that company first, then connect again, with one _Close_.
 
 _Move it here_ does it in two steps, since the grant the refused attempt created was handed

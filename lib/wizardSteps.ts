@@ -120,9 +120,10 @@ export function salesTicksOf(a: AccountingForm): {
 } {
   const electronic = a.sellsElectronic ?? null;
   const delivery = a.sellsDelivery ?? null;
-  // "None of these" (no type, the question answered): only Sales - Cash until chosen (owner,
-  // 2026-11-18). A company from before the questions (no answer either) keeps both lists.
-  const noneOfThese = a.businessType === null && a.usesSalesCash !== null;
+  // "None of these" ("other"; null before minty-db v0.37), the question answered: only Sales - Cash
+  // until chosen (owner, 2026-11-18). A company from before the questions (no answer) keeps both.
+  const noneOfThese =
+    (a.businessType === "other" || a.businessType === null) && a.usesSalesCash !== null;
   return {
     cash: a.usesSalesCash !== false,
     electronic: electronic ?? !noneOfThese,
@@ -212,6 +213,7 @@ export const initialState = (): WizardState => ({
     expenseCodes: { all: true, selected: {} },
     pcAccount: "",
     depositAccount: "",
+    additionAccount: "",
     directorCode: "",
     cashSalesCode: "",
     discrepancyCode: "",

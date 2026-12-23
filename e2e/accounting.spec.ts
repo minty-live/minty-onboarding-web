@@ -1,6 +1,7 @@
-// Accounting Setup (step 4, Xero optional; Figma 348:1007) on a phone: 4.1 -> 4.2 -> 4.3 at 360px,
-// against the real onboarding service. It chooses "Use Minty independently" on the disposable
-// entity, answers the business questions, adds a sales account and takes it out again, and checks
+// Accounting Setup (step 4, Xero optional; Figma 348:1007) on a phone: the business type -> 4.1 ->
+// 4.3 at 360px, against the real onboarding service. It answers the business type (asked first since
+// 2026-12-21), chooses "Use Minty independently" on the disposable entity, adds a sales account and
+// takes it out again, and checks
 // nothing is wider than the screen on the way. Afterwards the entity is put back on Xero (the
 // other specs need step 4 to open on Connect to Xero) with no account of its own left.
 
@@ -46,20 +47,25 @@ test.afterEach(async ({ request }) => {
   await restoreSavedStep(request, creds, originalStep);
 });
 
-test("a phone walks Minty-on-its-own through 4.1, 4.2 and 4.3", async ({ page, request }) => {
+test("a phone walks Minty-on-its-own through the business type, 4.1 and 4.3", async ({
+  page,
+  request,
+}) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await land(page, request, creds, 4); // opens on Connect to Xero (land chooses Xero)
   await page.getByRole("button", { name: /Back/ }).first().click();
+  await expect(page.getByText("How would you like Minty to work?")).toBeVisible();
+  await page.getByRole("button", { name: /Back/ }).first().click();
+
+  // the business type first (2026-12-21)
+  await expect(page.getByText("What best describes your business?")).toBeVisible();
+  expect(await pageOverflow(page), "business type").toBeLessThanOrEqual(0);
+  await page.getByRole("radio", { name: /Retail shop/ }).click();
+  await page.getByRole("button", { name: /Save & Next/ }).click();
 
   await expect(page.getByText("How would you like Minty to work?")).toBeVisible();
   expect(await pageOverflow(page), "4.1").toBeLessThanOrEqual(0);
   await page.getByRole("radio", { name: /Use Minty independently/ }).click();
-  await page.getByRole("button", { name: /Save & Next/ }).click();
-
-  await expect(page.getByText("What best describes your business?")).toBeVisible();
-  expect(await pageOverflow(page), "4.2").toBeLessThanOrEqual(0);
-  await page.getByRole("radio", { name: /Retail shop/ }).click();
-  await page.getByRole("radio", { name: /Not sure/ }).click();
   await page.getByRole("button", { name: /Save & Next/ }).click();
 
   await expect(page.getByText("Your sales categories")).toBeVisible();

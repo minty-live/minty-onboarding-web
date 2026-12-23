@@ -494,7 +494,11 @@ function CardForm({
 }
 
 /**
- * 01-J — the card was saved.
+ * 01-J — the module is activated (the user, 2026-12-22: "<Module> Activated", replacing "New Card
+ * added Successfully"). Saving a card here ALSO authorises billing, and that is what makes the
+ * module picked at step 2 continue after its free trial - so that is what this dialog says, on
+ * both routes: a new card saved, and Confirm on the card already on file (which used to close
+ * with nothing said).
  *
  * A CONFIRMATION, NOT A RECEIPT. It is shown after the card is attached and this entity's
  * consent is recorded, and it still has to be true that nothing was charged.
@@ -509,13 +513,16 @@ function CardForm({
  * someone flipping the flag back — the sentence should disappear rather than quietly
  * become a lie on the screen that confirms the payer's billing.
  */
-function CardAdded({
+export function ModuleActivated({
   card,
   isDefault,
+  moduleLabel,
   onDone,
 }: {
   card: PaymentMethod;
   isDefault: boolean;
+  /** "Petty Cash", "Payment Request" or "SuperMinty" (`moduleLabelFor`). */
+  moduleLabel: string;
   onDone: () => void;
 }) {
   // Done is the only control on this card, and the button that was focused a moment ago
@@ -538,9 +545,9 @@ function CardAdded({
           as tall as whichever is taller, and everything below simply flows after it. */}
       <div className="billing-done-head">
         <p className="billing-done-title">
-          New Card added
+          {moduleLabel}
           <br />
-          <span>Successfully</span>
+          <span>Activated</span>
         </p>
         <img
           className="billing-done-art"
@@ -549,12 +556,14 @@ function CardAdded({
           aria-hidden="true"
         />
       </div>
-      <p className="billing-done-body">
-        <span className="billing-done-card">{name}</span> is added successfully.
-      </p>
       {isDefault ? (
-        <p className="billing-done-body">This card is set as the default payment method.</p>
+        <p className="billing-done-body">
+          <span className="billing-done-card">{name}</span> is your default payment method.
+        </p>
       ) : null}
+      <p className="billing-done-body">
+        {moduleLabel} continues after your free trial; nothing is charged today.
+      </p>
       <div className="billing-done-actions">
         <button
           ref={doneRef}
@@ -601,6 +610,8 @@ type BillingSheetProps = {
   nominatedId?: string | null;
   /** The company's country (Step 1's ISO code): where a new card's address starts. */
   country?: string;
+  /** What the picked modules are called ("SuperMinty" for both): the done dialog's title. */
+  moduleLabel: string;
   onClose: () => void;
   onDone: () => void;
 };
@@ -610,6 +621,7 @@ export default function BillingSheet({
   entityId,
   nominatedId,
   country,
+  moduleLabel,
   onClose,
   onDone,
 }: BillingSheetProps) {
@@ -768,7 +780,7 @@ export default function BillingSheet({
    *
    * `make_default: true`, AND THE SUCCESS CARD IS WHY.
    *
-   * 01-J tells the payer "This card is set as the default payment method." Saving with
+   * 01-J tells the payer "Visa 4242 is your default payment method." Saving with
    * `false` left that sentence true only for a payer's first card — Minty promotes that
    * one itself, since an account whose only card is not the default gives dunning nothing
    * to point at — so for everyone else the line had to be hidden or it would have been a
@@ -840,7 +852,15 @@ export default function BillingSheet({
     setError("");
     try {
       await authorizeBilling(token, entityId, chosen);
-      onDone();
+      // The same 01-J as a new card (the user, 2026-12-22): the module is activated, so say so.
+      // A card the wallet cannot describe finishes without it, as `saveNewCard` does.
+      const card = methods.find((m) => m.id === chosen);
+      if (!card) {
+        onDone();
+        return;
+      }
+      setSaved({ card, isDefault: accounts.some((a) => a.default_id === chosen) });
+      setSaving(false);
     } catch (err) {
       setError(reason(err, "Couldn't confirm billing. Please try again."));
       setSaving(false);
@@ -889,7 +909,7 @@ export default function BillingSheet({
 
                 `stage !== 'done'` IS NOT REDUNDANT. `adding` stays TRUE through the success
                 card — nothing clears it on the way to 01-J — so this sentence rendered over
-                "New Card added Successfully", explaining where the card number goes to
+                "<Module> Activated", explaining where the card number goes to
                 somebody who has just finished typing one. Test both screens before
                 simplifying this condition back to `adding`.
 
@@ -919,7 +939,12 @@ export default function BillingSheet({
         {loading ? (
           <p className="billing-loading">Loading your payment methods…</p>
         ) : stage === "done" && saved ? (
-          <CardAdded card={saved.card} isDefault={saved.isDefault} onDone={onDone} />
+          <ModuleActivated
+            card={saved.card}
+            isDefault={saved.isDefault}
+            moduleLabel={moduleLabel}
+            onDone={onDone}
+          />
         ) : adding ? (
           <div className="billing-formwrap">
             <div className="billing-formcol">

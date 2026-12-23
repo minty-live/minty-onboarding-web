@@ -5,7 +5,7 @@
 // Payment Methods sheet's rows (the user, 2026-11-25), and "ending in 4444" is one unit, so a
 // phone breaks the line after the brand name, never before the last four digits.
 
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { PlanCatalog } from "../../lib/api";
 import { ModuleSubscriptionSummary } from "../steps/modulePricing";
@@ -28,14 +28,18 @@ const CATALOG: PlanCatalog = {
   trial_period_days: 30,
 };
 
-function renderWith(card: Parameters<typeof ModuleSubscriptionSummary>[0]["card"]) {
+function renderWith(
+  card: Parameters<typeof ModuleSubscriptionSummary>[0]["card"],
+  { onRemoveCard = vi.fn(), cardLoading = false } = {},
+) {
   return render(
     <ModuleSubscriptionSummary
       catalog={CATALOG}
       selected={["pettyCash", "bills"]}
       card={card}
-      cardLoading={false}
+      cardLoading={cardLoading}
       onOpenBilling={vi.fn()}
+      onRemoveCard={onRemoveCard}
     />,
   );
 }
@@ -80,5 +84,27 @@ describe("ModuleSubscriptionSummary payment method", () => {
     const name = container.querySelector(".sub-pay-name")!;
     expect(name).toHaveTextContent(/^Mastercard 4444$/);
     expect(container.querySelector(".sub-pay-change")).toBeNull();
+  });
+});
+
+// Remove on the card (the user, 2026-12-21): takes this entity off the card, so the trial lapses
+// at its end instead of continuing. The step asks first (ConfirmDialog); this only reports the
+// press.
+describe("ModuleSubscriptionSummary remove card", () => {
+  const VISA = { id: "pm_1", brand: "visa", brand_label: "Visa", last4: "4242" };
+
+  it("offers Remove card beside a card, and reports the press", () => {
+    const onRemoveCard = vi.fn();
+    renderWith(VISA, { onRemoveCard });
+    fireEvent.click(screen.getByRole("button", { name: "Remove card" }));
+    expect(onRemoveCard).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["there is no card", null, false],
+    ["the card is still loading", VISA, true],
+  ])("offers no Remove card while %s", (_, card, cardLoading) => {
+    renderWith(card, { cardLoading });
+    expect(screen.queryByRole("button", { name: "Remove card" })).toBeNull();
   });
 });

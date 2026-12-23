@@ -69,6 +69,7 @@ export function draftSlice(step: number, s: WizardState): StepSlice {
       return {
         pcAccount: p.pcAccount,
         depositAccount: p.depositAccount,
+        additionAccount: p.additionAccount,
         directorCode: p.directorCode,
         cashSalesCode: p.cashSalesCode,
         discrepancyCode: p.discrepancyCode,

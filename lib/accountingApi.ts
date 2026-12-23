@@ -25,6 +25,8 @@ export type Account = {
   used: boolean;
   /** An Auto Fill row nothing uses yet - what Revert would take out (`GET /accounting`'s lists). */
   auto_filled?: boolean;
+  /** Petty Cash Settings uses it for daily closing: no Edit, Remove or untick on 4.3 / 4.4. */
+  kept?: boolean;
   is_system: boolean;
   from_xero: boolean;
 };

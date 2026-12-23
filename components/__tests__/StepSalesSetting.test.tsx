@@ -6,7 +6,7 @@
 // saved draft brought back, is never replaced.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StepSalesSetting } from "../OnboardingSteps";
 import { ToastProvider } from "../Toast";
@@ -15,6 +15,15 @@ import type { WizardState } from "../../lib/types";
 
 vi.mock("@/lib/refData", () => ({
   fetchCurrencies: () => Promise.resolve([]),
+}));
+
+// What the page has Minty say beside the cat (user, 2026-12-21): the latest render's tip.
+const tipSaid = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock("@minty/shared/contact", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@minty/shared/contact")>()),
+  useContactTip: (tip: unknown) => {
+    tipSaid.current = tip ?? null;
+  },
 }));
 
 let latest: WizardState;
@@ -209,6 +218,8 @@ describe("StepSalesSetting -- the lists follow the sales accounts", () => {
     expect(screen.getByRole("note")).toHaveTextContent(
       "Only Sales - Cash is ticked in Accounting Setup, so there is nothing to add here. Tick Sales - Electronic Payment or Sales - Delivery there to add methods.",
     );
+    // the sales page keeps its box; only Opening Balance has Minty say its tip
+    expect(tipSaid.current).toBeNull();
   });
 
   it("Auto Fill fills only the lists shown", async () => {
@@ -360,9 +371,8 @@ describe("StepSalesSetting -- Sales, then Opening Balance", () => {
       "aria-required",
       "true",
     );
-    expect(screen.getByRole("note")).toHaveTextContent(
-      "Count the cash in your petty cash box at the start of that day and enter it here. Minty tracks every expense and top-up from this amount.",
-    );
+    // what to count is Minty's to say, in the cat's bubble - no info box on the page
+    expect(screen.queryByRole("note")).toBeNull();
     expect(screen.queryByRole("button", { name: /Watch how/ })).toBeNull();
     // The shared @minty/shared DatePicker (v0.65), named by its "Start date" label.
     const trigger = container.querySelector("[data-date-picker-trigger]");
@@ -370,6 +380,10 @@ describe("StepSalesSetting -- Sales, then Opening Balance", () => {
     expect(trigger).toHaveAccessibleName(/^Start date/);
     expect(container.querySelector("[data-date-picker-today]")).toBeNull();
     expect(screen.queryByText(/put today/)).toBeNull();
+    const said = render(<>{tipSaid.current as ReactNode}</>).container;
+    expect(said).toHaveTextContent(
+      "Count the cash in your petty cash box at the start of that day and enter it here. Minty tracks every expense and top-up from this amount.",
+    );
   });
 
   it("Skip for now leaves the balance unsaved and moves on", async () => {

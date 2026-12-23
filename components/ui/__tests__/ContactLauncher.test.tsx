@@ -2,7 +2,7 @@
 // it sends through minty-onboarding-api's `/api/onboarding/me/contact` proxy (Flask's CORS does
 // not admit this origin) with the wizard's token, and confirms with the app's toast.
 
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -118,6 +118,23 @@ describe("the Minty cat in onboarding", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).toBe(`${ONBOARDING_API_BASE}/api/onboarding/me/profile`);
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer tok");
+  });
+
+  it("appears once the wizard hands over its session after the shell has mounted", async () => {
+    // the real order: the layout's shell mounts first, OnboardingApp's effect hands over later
+    setSidebarSession(null);
+    show();
+    expect(screen.queryByRole("button", { name: "Bring Minty back" })).toBeNull();
+    act(() =>
+      setSidebarSession({
+        token: "tok-handed-over-later",
+        entityId: "",
+        entityName: "",
+        finished: false,
+        viewer: { name: "Jo Kim", initials: "JK" },
+      }),
+    );
+    expect(await screen.findByRole("button", { name: "Bring Minty back" })).toBeInTheDocument();
   });
 
   it("shows the backend's refusal in the chat", async () => {

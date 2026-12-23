@@ -24,6 +24,7 @@ import { billsUrl, companyPath } from "@minty/shared/companyRef";
 import { clearDraftsForUser, draftScopeFromToken } from "@minty/shared/drafts";
 import { hubHandoffUrl, logoutUrl, mintyEntryUrl } from "@minty/shared/handoff";
 import { setSidebarHost, type SidebarHost, type Viewer } from "@minty/shared/sidebar";
+import { primeViewer } from "@minty/shared/viewer";
 
 import { FLASK_BASE } from "@/lib/flaskBase";
 
@@ -38,9 +39,15 @@ export type SidebarSession = {
 
 let session: SidebarSession | null = null;
 
-/** OnboardingApp's hand-over; null forgets it. */
+/**
+ * OnboardingApp's hand-over; null forgets it. The shared viewer (`@minty/shared/viewer`) reads
+ * once, when the first badge or cat mounts - and the layout's shell mounts before the wizard's
+ * effect hands over, when there is no token yet - so the person is put in its cache here, or the
+ * Minty cat (drawn only for a known viewer) never appeared in onboarding.
+ */
 export function setSidebarSession(next: SidebarSession | null): void {
   session = next;
+  if (next?.token && next.viewer) primeViewer(next.viewer);
 }
 
 /**

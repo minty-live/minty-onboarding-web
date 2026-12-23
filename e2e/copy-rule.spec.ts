@@ -28,6 +28,7 @@ const CORS = {
   "access-control-allow-origin": BASE_URL,
   "access-control-allow-headers": "authorization, content-type, x-request-id",
   "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+  "access-control-allow-credentials": "true",
 };
 
 type Acc = Record<string, unknown>;
@@ -105,6 +106,8 @@ type Screen = {
   open?: (page: Page) => Promise<void>;
   subtitle: string | null;
   box: string | RegExp | null;
+  /** What Minty says in the cat's bubble instead of a box (user, 2026-12-21). */
+  bubble?: string;
 };
 
 const nextTo = (heading: string) => async (page: Page) => {
@@ -188,11 +191,15 @@ const SCREENS: Record<string, Screen> = {
   "5 Opening Balance": {
     step: 5,
     acc: MINTY,
-    methods: { electronic: ["Visa"], delivery: [] },
+    // a ticked list needs a method before Save & Next moves on
+    methods: { electronic: ["Visa"], delivery: ["Foodpanda"] },
     open: nextTo("Petty Cash Opening Balance"),
     subtitle: "Tell Minty how much cash you're starting with.",
+    // said by Minty beside the cat, not a box (user, 2026-12-21);
     // no "Watch how (1 min)" while lib/videos.ts has no video
-    box: "Count the cash in your petty cash box at the start of that day and enter it here. Minty tracks every expense and top-up from this amount.",
+    box: null,
+    bubble:
+      "Count the cash in your petty cash box at the start of that day and enter it here. Minty tracks every expense and top-up from this amount.",
   },
   "6 Petty Cash Account Code": {
     step: 6,
@@ -274,6 +281,7 @@ async function stubApi(page: Page, sc: Screen) {
         types: [{ value: "expense", label: "Expense" }],
       };
     else if (path === "/api/onboarding/invite") body = { invitations: [] };
+    else if (path === "/api/handoff/redeem") body = { token: TOKEN };
     else if (path === "/api/onboarding/petty-cash-codes")
       body = { codes: CODES, selected_codes: ["6003"] };
     else if (path === "/api/onboarding/bill-codes")
@@ -307,7 +315,9 @@ test.use({ viewport: { width: 360, height: 900 } });
 for (const [name, sc] of Object.entries(SCREENS)) {
   test(`${name}: one-sentence subtitle, one ⓘ box, no other grey help`, async ({ page }) => {
     await stubApi(page, sc);
-    await page.goto("/");
+    // launched as accounts-api does (a one-time code, stubbed above) with the person's name, so
+    // the cat - drawn only for a known person - is on the page
+    await page.goto(`/?code=e2e&entity_id=${ENTITY}&first=Jo&last=Kim`);
     await expect(page.locator(".step-nav, .cta-stack").first()).toBeVisible();
     if (sc.open) await sc.open(page);
 
@@ -326,6 +336,9 @@ for (const [name, sc] of Object.entries(SCREENS)) {
       await expect(box).toHaveCount(1);
       await expect(box).toHaveText(sc.box);
     }
+    const bubble = page.getByRole("note", { name: "Minty says" });
+    if (sc.bubble) await expect(bubble).toHaveText(sc.bubble);
+    else await expect(bubble).toHaveCount(0);
 
     for (const gone of [
       ".autofill-hint",

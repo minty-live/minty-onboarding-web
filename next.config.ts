@@ -66,6 +66,8 @@ const nextConfig: NextConfig = {
   env: {
     ACCOUNTS_API_URL: process.env.ACCOUNTS_API_URL ?? "",
     ONBOARDING_API_URL: process.env.ONBOARDING_API_URL ?? "",
+    // The build's commit, on every ui_event row (components/ui/UsageTrackerHost.tsx; "dev" locally).
+    APP_VERSION: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 12),
   },
   /** `next upgrade --agent` reads this: security releases only (2026-11-23, 16.4.2 → 16.4.6). */
   experimental: { agentUpgrade: "security" },

@@ -5,6 +5,7 @@ import { SessionExpiredHost } from "@minty/shared/ui";
 import "./globals.css";
 import { ToastProvider } from "@/components/Toast";
 import { SidebarShell } from "@/components/ui/SidebarShell";
+import { UsageTrackerHost } from "@/components/ui/UsageTrackerHost";
 
 // The faces, self-hosted through next/font as minty-web and minty-payment-request-web do
 // (2026-10-12). This replaced a Google Fonts <link>: next/font also generates a metric-matched
@@ -53,6 +54,7 @@ export default function RootLayout({
           <SidebarShell>{children}</SidebarShell>
         </ToastProvider>
         <SessionExpiredHost />
+        <UsageTrackerHost />
       </body>
     </html>
   );

@@ -2758,6 +2758,40 @@ textarea {
   gap: 4px;
   text-align: right;
 }
+/* Remove, under the card (the user, 2026-12-21: a red Remove rather than an ×) - it takes this
+     entity off the card, so it wears the danger red of the dialog's own Remove. The size of
+     "Change": removing is the lesser errand on a step about starting. Its target is 32px tall
+     for a pointer and 44px for touch, the negative margin keeping the row's spacing as drawn. */
+.sub-pay-remove {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  min-height: 32px;
+  margin: -6px 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-action-danger);
+  cursor: pointer;
+}
+.sub-pay-remove:hover {
+  color: var(--color-action-danger-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sub-pay-remove:focus-visible {
+  outline: 2px solid var(--color-action-danger);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (pointer: coarse) {
+  .sub-pay-remove {
+    min-height: 44px;
+    margin: -12px 0;
+  }
+}
 /* 14px bold is the picker's row label exactly, so the two places a card is named agree
      without a second type scale. */
 .sub-pay-name {

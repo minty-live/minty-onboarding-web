@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { initTracker, stopTracker, trackErrorToast } from "@minty/shared/tracker";
+
 import { FLASK_BASE } from "@/lib/flaskBase";
 import { freshToken, onboardingFetch, TOKEN_MINUTES } from "@/lib/onboardingFetch";
 import { _resetSessionExpiredForTests, isSessionExpired } from "@/lib/sessionExpired";
@@ -257,5 +259,53 @@ describe("a refusal for someone who did not start the setup", () => {
     await onboardingFetch("http://api/y", init);
     expect(assign).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith(`${FLASK_BASE}/entity`);
+  });
+});
+
+type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+describe("ui_event (2026-12-22)", () => {
+  const sent: Array<Record<string, unknown>> = [];
+  beforeEach(() => {
+    sent.length = 0;
+    Object.defineProperty(navigator, "sendBeacon", {
+      configurable: true,
+      value: vi.fn((_url: string, blob: Blob) => {
+        void blob.text().then((t) => sent.push(...JSON.parse(t).events));
+        return true;
+      }),
+    });
+    initTracker({ app: "onboarding", accountsApiUrl: "http://localhost:8000" });
+  });
+  afterEach(() => {
+    stopTracker();
+    vi.unstubAllGlobals();
+  });
+
+  it("every call carries a fresh request id and the tab's session", async () => {
+    const fetchMock = vi.fn<Fetch>(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+    await onboardingFetch("http://api/x", { headers: { Authorization: "Bearer t" } });
+    await onboardingFetch("http://api/x");
+    const [first, second] = fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers));
+    expect(first.get("Authorization")).toBe("Bearer t");
+    expect(first.get("X-Request-ID")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(second.get("X-Request-ID")).not.toBe(first.get("X-Request-ID"));
+    expect(first.get("X-Minty-Session")).toBe(second.get("X-Minty-Session"));
+  });
+
+  it("the error toast after a refused call names its code and request", async () => {
+    const fetchMock = vi.fn<Fetch>(
+      async () => new Response(JSON.stringify({ code: "XERO_TIMEOUT" }), { status: 502 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const res = await onboardingFetch("http://api/x");
+    expect(await res.json()).toEqual({ code: "XERO_TIMEOUT" });
+    trackErrorToast();
+    await new Promise((r) => setTimeout(r, 0));
+    const requestId = new Headers(fetchMock.mock.calls[0][1]?.headers).get("X-Request-ID");
+    expect(sent.filter((e) => e.type === "error_shown")).toEqual([
+      expect.objectContaining({ error_code: "XERO_TIMEOUT", request_id: requestId }),
+    ]);
   });
 });

@@ -1,8 +1,9 @@
 // Step 4 - Accounting Setup (Xero optional, Figma 348:1007). The API is minty-onboarding-api's
 // /accounting routes; fetch is mocked here, so these pin what the screens send and show.
-// Owner, 2026-11-11: three screens on each path - how Minty works, the business (or Connect), the
-// expense accounts. The business type brings the sales accounts and daily closing's defaults; Petty
-// Cash Settings maps a Xero company's daily-closing accounts.
+// Owner, 2026-11-11: the business type brings the sales accounts and daily closing's defaults; Petty
+// Cash Settings maps a Xero company's daily-closing accounts. The user, 2026-12-21: the business type
+// is asked first on both paths, before how Minty works (and so before Connect with Xero), and is
+// required; "None of these" is saved as "other".
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +35,7 @@ const account = (id: string, code: string, name: string, type: string) => ({
   is_system: true,
   from_xero: false,
   used: true,
+  kept: false,
 });
 
 /** The API leaves the cash-sale slot out for a company that banks all its sales. */
@@ -171,15 +173,15 @@ describe("Accounting Setup's side menu", () => {
   const menu = () =>
     within(screen.getByRole("complementary", { name: "Accounting Setup screens" }));
 
-  it("lists the Minty path's four screens and marks the one shown", () => {
+  it("lists the Minty path's four screens, the business type first, and marks the one shown", () => {
     renderStep({ mode: "minty", businessType: null, usesSalesCash: null });
     expect(
       menu()
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual([
-      expect.stringContaining("How Minty works"),
       expect.stringContaining("Business type"),
+      expect.stringContaining("How Minty works"),
       expect.stringContaining("Sales accounts"),
       expect.stringContaining("Expense accounts"),
     ]);
@@ -187,11 +189,12 @@ describe("Accounting Setup's side menu", () => {
       "aria-current",
       "step",
     );
-    expect(menu().getByRole("button", { name: /Sales accounts/ })).toBeDisabled();
+    expect(menu().getByRole("button", { name: /How Minty works/ })).toBeDisabled();
   });
 
   it("goes back to a screen already passed", async () => {
-    renderStep({ mode: "minty", businessType: null, usesSalesCash: null });
+    renderStep({ mode: "minty", businessType: "retail", usesSalesCash: true });
+    await screen.findByText("Your sales accounts");
     fireEvent.click(menu().getByRole("button", { name: /How Minty works/ }));
     expect(await screen.findByText("How would you like Minty to work?")).toBeInTheDocument();
   });
@@ -210,14 +213,15 @@ describe("Accounting Setup's side menu", () => {
     await waitFor(() => expect(expense()).toHaveAttribute("aria-current", "step"));
   });
 
-  it("lists the Xero path's three screens", async () => {
-    renderStep({ mode: "xero", businessType: null, usesSalesCash: null });
+  it("lists the Xero path's four screens, the business type first", async () => {
+    renderStep({ mode: "xero", businessType: "fnb", usesSalesCash: null });
     await screen.findByText("Xero Integration");
     expect(
       menu()
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual([
+      expect.stringContaining("Business type"),
       expect.stringContaining("How Minty works"),
       expect.stringContaining("Connect to Xero"),
       expect.stringContaining("Expense accounts"),
@@ -227,7 +231,7 @@ describe("Accounting Setup's side menu", () => {
 
 describe("4.1 How would you like Minty to work?", () => {
   it("asks for a choice before moving on", () => {
-    renderStep({ mode: null, businessType: null, usesSalesCash: null });
+    renderStep({ mode: null, businessType: "fnb", usesSalesCash: null });
     saveAndNext();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Choose how Minty should work to continue.",
@@ -236,7 +240,7 @@ describe("4.1 How would you like Minty to work?", () => {
   });
 
   it("Connect with Xero saves the choice and opens Connect to Xero", async () => {
-    const { getState } = renderStep({ mode: null, businessType: null, usesSalesCash: null });
+    const { getState } = renderStep({ mode: null, businessType: "fnb", usesSalesCash: null });
     fireEvent.click(screen.getByRole("radio", { name: /Connect with Xero/ }));
     saveAndNext();
     expect(await screen.findByText("Xero Integration")).toBeInTheDocument();
@@ -248,9 +252,9 @@ describe("4.1 How would you like Minty to work?", () => {
   });
 
   it("counts Connect to Xero as one of step 4's screens", async () => {
-    // Mode, X1 (Connect), X3: the side menu marks X1, the second of three. No "N of M" line
+    // Business type, mode, X1 (Connect), X3: the side menu marks X1, the third of four. No "N of M" line
     // above the screens (owner, 2026-11-18).
-    renderStep({ mode: "xero", businessType: null, usesSalesCash: null });
+    renderStep({ mode: "xero", businessType: "fnb", usesSalesCash: null });
     expect(await screen.findByText("Xero Integration")).toBeInTheDocument();
     const menu = within(screen.getByRole("complementary", { name: "Accounting Setup screens" }));
     expect(menu.getByRole("button", { name: /Connect to Xero/ })).toHaveAttribute(
@@ -260,20 +264,38 @@ describe("4.1 How would you like Minty to work?", () => {
     expect(screen.queryByText(/Accounting setup ·/i)).toBeNull();
   });
 
-  it("Use Minty independently goes on to the business questions", async () => {
-    renderStep({ mode: null, businessType: null, usesSalesCash: null });
+  it("Use Minty independently goes on to the sales accounts", async () => {
+    renderStep({ mode: null, businessType: "retail", usesSalesCash: null });
     fireEvent.click(screen.getByRole("radio", { name: /Use Minty independently/ }));
     saveAndNext();
-    expect(await screen.findByText("What best describes your business?")).toBeInTheDocument();
+    expect(await screen.findByText("Your sales accounts")).toBeInTheDocument();
+  });
+
+  it("comes after the business type: a new company opens on the business type", () => {
+    renderStep({ mode: null, businessType: null, usesSalesCash: null });
+    expect(screen.getByText("What best describes your business?")).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /Connect with Xero/ })).toBeNull();
+  });
+
+  it("comes after the business type even with Xero already connected", async () => {
+    renderStep({ mode: "xero", businessType: null, usesSalesCash: null }, ["pettyCash"], {
+      connected: true,
+      org: "Demo Company (HK)",
+    });
+    expect(screen.getByText("What best describes your business?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /Restaurant/ }));
+    saveAndNext();
+    expect(await screen.findByText("How would you like Minty to work?")).toBeInTheDocument();
   });
 });
 
-// 4.2 asks only the business type (owner, 2026-11-18): the cash question is the sales accounts
-// screen's Sales - Cash tick. The save sends the company's cash answer as it stands - ticked for a
-// new company - so the API's set (with or without Cash Sales) is chosen as before.
+// The business type, step 4's first screen (2026-12-21), asks only the type (owner, 2026-11-18): the
+// cash question is the sales accounts screen's Sales - Cash tick. The save sends the company's cash
+// answer as it stands - ticked for a new company - so the API's set (with or without Cash Sales) is
+// chosen as before.
 describe("4.2 What best describes your business?", () => {
   it("asks only the business type, and a refused save says so", () => {
-    renderStep({ mode: "minty", businessType: null, usesSalesCash: null });
+    renderStep({ mode: null, businessType: null, usesSalesCash: null });
     expect(screen.queryByText("How do you handle cash from sales?")).toBeNull();
     expect(screen.queryByRole("radio", { name: /We bank all sales/ })).toBeNull();
     saveAndNext();
@@ -283,24 +305,41 @@ describe("4.2 What best describes your business?", () => {
     expect(calls).toEqual([]);
   });
 
-  it("'None of these' is saved as an empty type, with cash sales for a new company", async () => {
-    renderStep({ mode: "minty", businessType: null, usesSalesCash: null });
+  it("'None of these' is saved as other, with cash sales for a new company", async () => {
+    renderStep({ mode: null, businessType: null, usesSalesCash: null });
     fireEvent.click(screen.getByRole("radio", { name: /None of these/ }));
     saveAndNext();
-    // the sales accounts screen comes next (owner, 2026-11-17)
-    await screen.findByText("Your sales accounts");
+    // how Minty works comes next (2026-12-21)
+    await screen.findByText("How would you like Minty to work?");
     expect(calls[0]).toMatchObject({
       url: "/api/onboarding/accounting/business",
-      body: { entity_id: "e-1", business_type: null, uses_sales_cash: true },
+      body: { entity_id: "e-1", business_type: "other", uses_sales_cash: true },
     });
   });
 
+  it("shows a saved 'other' as None of these", () => {
+    renderStep({ mode: "minty", businessType: "other", usesSalesCash: true });
+    fireEvent.click(
+      within(screen.getByRole("complementary", { name: "Accounting Setup screens" })).getByRole(
+        "button",
+        { name: /Business type/ },
+      ),
+    );
+    expect(screen.getByRole("radio", { name: /None of these/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
   it("keeps the cash answer the sales accounts screen saved", async () => {
-    // back from 4.4 through the sales accounts screen to 4.2, Sales - Cash unticked earlier
+    // back from 4.4 through the sales accounts and how Minty works to the business type, Sales -
+    // Cash unticked earlier
     renderStep({ ...RETAIL_CHOSEN, usesSalesCash: false });
     await screen.findByText("What do you usually spend money on?");
     fireEvent.click(screen.getByRole("button", { name: /Back/ }));
     fireEvent.click(await screen.findByRole("button", { name: /Back/ }));
+    await screen.findByText("How would you like Minty to work?");
+    fireEvent.click(screen.getByRole("button", { name: /Back/ }));
     fireEvent.click(await screen.findByRole("radio", { name: /Service business/ }));
     saveAndNext();
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/business"))).toBe(true));
@@ -340,7 +379,7 @@ describe("the sales accounts screen", () => {
   });
 
   it("'None of these' starts with only Sales - Cash (owner, 2026-11-18)", () => {
-    renderStep({ mode: "minty", businessType: null, usesSalesCash: true });
+    renderStep({ mode: "minty", businessType: "other", usesSalesCash: true });
     expect(box(/Sales - Cash/)).toHaveAttribute("aria-checked", "true");
     expect(box(/Sales - Electronic Payment/)).toHaveAttribute("aria-checked", "false");
     expect(box(/Sales - Delivery/)).toHaveAttribute("aria-checked", "false");
@@ -430,8 +469,8 @@ describe("4.4 Auto Fill and Revert (owner, 2026-11-11)", () => {
       source: "user" as const,
     });
     expenseRows = [
-      { ...account("u1", "6001", "Utilities", "expense"), is_system: false },
-      { ...account("u2", "6018", "System and Subscription Expense", "expense"), is_system: false },
+      { ...account("u1", "6104", "Utilities", "expense"), is_system: false },
+      { ...account("u2", "6909", "System and Subscription Expense", "expense"), is_system: false },
       own("u3", "699", "Catering Rent"),
     ];
     const { view } = renderStep({ ...RETAIL_CHOSEN });
@@ -517,6 +556,26 @@ describe("4.4 an expense row", () => {
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("an account daily closing uses stays ticked, with no menu (the user, 2026-12-22)", async () => {
+    expenseRows = [
+      account("s1", "420", "Rent", "expense"),
+      { ...account("s2", "6998", "Cash over/shortage", "expense"), kept: true },
+    ];
+    const { next } = renderStep({ ...RETAIL_CHOSEN });
+    const tick = await screen.findByRole("checkbox", { name: /Cash over\/shortage/ });
+    expect(tick).toBeChecked();
+    expect(tick).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "More for Cash over/shortage" })).toBeNull();
+    // the other rows keep theirs
+    expect(screen.getByRole("button", { name: "More for Rent" })).toBeInTheDocument();
+
+    fireEvent.click(tick);
+    expect(tick).toBeChecked();
+    saveAndNext();
+    await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
+    expect(writes()).toEqual([]);
   });
 
   it("Remove on an account the company has asks first, and only Save & Next takes it out", async () => {
@@ -620,6 +679,22 @@ describe("4.4 changes wait for Save & Next", () => {
         { code: "496", name: "Staff meals", type: "expense", description: "" },
       ],
     });
+  });
+
+  // The user, 2026-12-21: a second add offered the same code again (6901, 6901) - the server's
+  // next code had not seen the row held on the screen.
+  it("a second add offers the code after the one just added, not the same one again", async () => {
+    renderStep({ ...RETAIL_CHOSEN });
+    fireEvent.click(await screen.findByRole("button", { name: /Add another category/ }));
+    expect(screen.getByLabelText(/^Code/)).toHaveValue("400");
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Staff meals" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(await screen.findByRole("checkbox", { name: /Staff meals/ })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: /Add another category/ }));
+    expect(screen.getByLabelText(/^Code/)).toHaveValue("401");
+    expect(screen.getByText(/401 is the next free code/)).toBeInTheDocument();
+    expect(writes()).toEqual([]);
   });
 
   it("an add whose code the list already has is refused on the form, before anything is sent", async () => {
@@ -764,7 +839,7 @@ describe("X3 the Xero expense accounts (Figma 348:1949)", () => {
     connected = true;
     expenseRows = [xeroRow("x1", "400", "Advertising", true), xeroRow("x2", "469", "Rent", false)];
     const { next } = renderStep(
-      { mode: "xero", businessType: null, usesSalesCash: null },
+      { mode: "xero", businessType: "fnb", usesSalesCash: null },
       ["pettyCash"],
       {
         connected: true,
@@ -796,7 +871,7 @@ describe("X3 the Xero expense accounts (Figma 348:1949)", () => {
   // Production, 2026-11-26: three "Reload the list" refusals in a row after Refresh from Xero.
   const toX3 = async (drafts: StepDraftRegistry | null = null) => {
     const view = renderStep(
-      { mode: "xero", businessType: null, usesSalesCash: null },
+      { mode: "xero", businessType: "fnb", usesSalesCash: null },
       ["pettyCash"],
       { connected: true, org: "Demo" },
       drafts,
@@ -880,7 +955,7 @@ describe("X3 the Xero expense accounts (Figma 348:1949)", () => {
     expenseRows = Array.from({ length: 12 }, (_, i) =>
       xeroRow(`r${i}`, String(400 + i), `Cost ${i}`, i === 0),
     );
-    renderStep({ mode: "xero", businessType: null, usesSalesCash: null }, ["pettyCash"], {
+    renderStep({ mode: "xero", businessType: "fnb", usesSalesCash: null }, ["pettyCash"], {
       connected: true,
       org: "Demo",
     });
@@ -909,7 +984,7 @@ describe("Save & Exit saves the open screen's answer", () => {
   it("4.1: the picked way of working", async () => {
     const { saveAndExit, next } = renderStep({
       mode: null,
-      businessType: null,
+      businessType: "fnb",
       usesSalesCash: null,
     });
     fireEvent.click(screen.getByRole("radio", { name: /Use Minty independently/ }));
@@ -924,20 +999,20 @@ describe("Save & Exit saves the open screen's answer", () => {
   });
 
   it("4.1 with nothing picked saves nothing", async () => {
-    const { saveAndExit } = renderStep({ mode: null, businessType: null, usesSalesCash: null });
+    const { saveAndExit } = renderStep({ mode: null, businessType: "fnb", usesSalesCash: null });
     const submit = await exit(saveAndExit);
     expect(submit ? await submit() : null).toBeNull();
     expect(calls).toEqual([]);
   });
 
   it("4.2: the business type", async () => {
-    const { saveAndExit } = renderStep({ mode: "minty", businessType: null, usesSalesCash: null });
+    const { saveAndExit } = renderStep({ mode: null, businessType: null, usesSalesCash: null });
     fireEvent.click(screen.getByRole("radio", { name: /None of these/ }));
     const submit = await exit(saveAndExit);
     expect(await submit!()).toEqual({ ok: true });
     expect(calls[0]).toMatchObject({
       url: "/api/onboarding/accounting/business",
-      body: { entity_id: "e-1", business_type: null, uses_sales_cash: true },
+      body: { entity_id: "e-1", business_type: "other", uses_sales_cash: true },
     });
     expect(screen.getByText("What best describes your business?")).toBeInTheDocument();
   });
@@ -977,7 +1052,7 @@ describe("Save & Exit saves the open screen's answer", () => {
       },
     ];
     const { saveAndExit, next } = renderStep(
-      { mode: "xero", businessType: null, usesSalesCash: null },
+      { mode: "xero", businessType: "fnb", usesSalesCash: null },
       ["pettyCash"],
       { connected: true, org: "Demo" },
     );

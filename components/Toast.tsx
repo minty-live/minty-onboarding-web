@@ -13,6 +13,7 @@
 // draining `get_flashed_messages()` on page load; here it's the `{ ok, error }`
 // result objects that OnboardingApp's submit functions already return.
 
+import { trackErrorToast } from "@minty/shared/tracker";
 import {
   createContext,
   useCallback,
@@ -68,6 +69,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((message: string, tone: Tone = "success") => {
     if (!message) return;
+    if (tone === "error") trackErrorToast();
     // Auto-dismiss is scoped to THIS invocation. The Flask version's comment is
     // worth keeping in mind: an earlier iteration swept every `.toast` in the
     // DOM on a timer, which killed unrelated client-side validation toasts.

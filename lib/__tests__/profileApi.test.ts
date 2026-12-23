@@ -40,7 +40,7 @@ describe("profileApi", () => {
     });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`${API}/api/onboarding/me/profile`);
-    expect(init.headers.Authorization).toBe("Bearer tok");
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer tok");
     expect(init.signal).toBe(signal);
   });
 
@@ -57,7 +57,7 @@ describe("profileApi", () => {
     expect(url).toBe(`${API}/api/onboarding/me/profile`);
     expect(init.method).toBe("PATCH");
     expect(JSON.parse(init.body)).toEqual({ first_name: "Bo" });
-    expect(init.headers["Content-Type"]).toBe("application/json");
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
   });
 
   it("rejects a refusal as { status, message } with the backend's sentence", async () => {

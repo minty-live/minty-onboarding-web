@@ -293,3 +293,18 @@ export function authorizeBilling(
       : { entity_id: entityId },
   });
 }
+
+/**
+ * Step 2's Remove on the card (the user, 2026-12-21): takes this entity off the card, undoing
+ * `authorizeBilling` - the trial then lapses at its end instead of continuing. The card and its
+ * billing account stay (other entities may be on them). Only the subscriber; idempotent.
+ */
+export function withdrawBilling(
+  token: string | null | undefined,
+  entityId: string,
+): Promise<Record<string, unknown>> {
+  return call<Record<string, unknown>>(token, "/api/onboarding/billing/withdraw", {
+    method: "POST",
+    body: { entity_id: entityId },
+  });
+}

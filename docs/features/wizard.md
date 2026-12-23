@@ -15,7 +15,7 @@ the nine screens, `components/Stepper.tsx` the rail. Every write goes to
 | 3   | User Invite — invite colleagues with a role; on arrival a prompt in minty-web's modal design (`components/ModalFrame.tsx`) recommends inviting the accountant or bookkeeper (no "Xero" in it, 2026-11-26), with Minty and Ollie under the title; _Go to invite_ closes it and stays (as Escape does; a backdrop click does nothing), _Skip for now_ goes straight to step 4 (2026-11-26); the email field refuses the signed-in person's own address as it is typed ("That's you — you're already in this entity. No need to invite yourself.", Send disabled; the email from `lib/profileApi.ts`'s `loadMyEmail`, and the API's 409 still stands behind it); the form's only reset is _Clear_ beside _Send Invitation_ (2026-12-09: no X in the card's corner, and the button says Clear, not Cancel); under the form a _Pending invitations · N_ card is always shown, as Settings → Users' Invitations (2026-12-09: "No invitations waiting." when empty; each row the email, "name · role", when it expires (`inviteExpiryLabel`), _Resend_ (a 429's `retry_after` and a resend's `resend_cooldown` count down on it) and _Cancel_), read from `GET /invite` each time the step opens (`loadInvites`; a failed read is a toast); _Cancel_ asks first (2026-11-20: ConfirmDialog "Cancel the invitation to <email>?" - _Cancel invitation_ / _Go back_; `components/ConfirmDialog.tsx`, minty-web's ConfirmDialog ported) and only then cancels it | `StepInvite`                                                                      | `GET /invite`, `POST /invite`, `/invite/cancel`, `/invite/resend`                                                                                                                                                                                                                                                                               |
 | 4   | Accounting Setup (Xero optional, 2026-11-10; [below](#accounting-setup--step-4-xero-optional)) — 4.1 how Minty keeps the books; with Xero, Connect to Xero ([xero-step.md](xero-step.md)); on its own, 4.2 business type and cash question (it brings the sales accounts and daily closing's accounts), the sales accounts screen (2026-11-17: which of Cash, Electronic Payment and Delivery), 4.4 expense accounts; with Xero, X3 expense accounts (owner, 2026-11-11: 4.3, 4.5, X2 and X4 removed)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `StepAccountingSetup` (`components/steps/AccountingSetup.tsx`), `StepConnectXero` | `POST /accounting/*` ([the API](../../../minty-onboarding-api/docs/features/wizard-api.md)); Minty's `/xero_connect`                                                                                                                                                                                                                            |
 | 5   | Sales Setting — electronic and delivery methods (both start empty; _Auto Fill_ fills Flask's default set, _Revert_ empties them again — a new company is seeded with Cash only), and the opening balance (the cash in the drawer on day one) and its date - defaulting to the server's Hong Kong "today" (`/server-time`, the same day that caps it; Hong Kong's date from the browser if that call fails), never the browser's clock, and only when no date is there yet (2026-10-26) - typed in the currency's decimal places (`currencyDecimals`; JPY is whole amounts), with commas as it is typed and the places padded on blur (`@minty/shared/amountInput`, owner 2026-10-26)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `StepSalesSetting`                                                                | `POST /sales-methods`, `POST /opening-balance`                                                                                                                                                                                                                                                                                                  |
-| 6   | Account Code Setting — the expense accounts and the petty-cash account mapping                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `StepAccountCode`                                                                 | `POST /account-codes`                                                                                                                                                                                                                                                                                                                           |
+| 6   | Account Code Setting — the expense accounts and the petty-cash account mapping (Xero path: Petty Cash Account, Deposit Bank Account, and the Cash Addition Bank Account (2026-12-21, sent as `addition`) - **hidden for now (the user, 2026-12-22): not drawn, `addition` is always the deposit bank's id**)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `StepAccountCode`                                                                 | `POST /account-codes`                                                                                                                                                                                                                                                                                                                           |
 | 7   | Contact Setup — the petty-cash contacts (director, discrepancy, and cash sale only for a company with cash sales; a new one can be created in Xero; the open list says to type a name to add one)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `StepOthers`                                                                      | `POST /contacts`, `/contacts/create`                                                                                                                                                                                                                                                                                                            |
 | 8   | Payment Request Settings — step 4's expense accounts to tick (no default code since 2026-11-18, owner)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `StepBills`                                                                       | `POST /bill-codes`                                                                                                                                                                                                                                                                                                                              |
 | 9   | All Set                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `StepAllSet`                                                                      | **`POST /finalize` on arrival**; _Try again_ re-posts it after a failure; a 409 for unfinished setup lists each gap with _Go to <step>_ (`returnToStep`, the one way back; All Set has no rail), titles the screen _Almost there_ and holds the confetti (it flies only once finalize succeeds); the needs-Xero dialog never opens over All Set |
@@ -91,6 +91,17 @@ is changed on the Billing page). The first card is the default (minty-subscripti
 `make_default`; nothing is ever detached); a payer with no account gets the first-account form
 titled "Add card". Step 2's summary shows the card read only ("Visa 4242"), or _Add card_. The
 form's Save is _Save card_, and the "Charged to" card shows no account name (2026-12-14).
+**The sheet ends on "<Module> Activated"** (01-J, the user, 2026-12-22; was "New Card added
+Successfully"): `ModuleActivated` in `components/BillingSheet.tsx` - "<card> is your default payment
+method." (when it is) and "<Module> continues after your free trial; nothing is charged today.", the
+module named by `moduleLabelFor` (`components/steps/modulePricing.tsx`: Petty Cash, Payment Request,
+or SuperMinty for both; All Set names the choice with it too). Both routes show it: a new card saved,
+and _Confirm_ on the card already on file (which used to close with nothing said); _Done_ leaves.
+**_Remove_ under the card takes it off** (the user, 2026-12-21): `ConfirmDialog` "Remove this card?"
+(red _Remove_ / _Go back_), then `withdrawBilling` (`lib/billing.ts` -> `POST /billing/withdraw`)
+takes this entity off the card - the card stays on the billing account - and the row is re-read,
+so it shows _Add card_ again. That undoes the confirmation below: the trial lapses at its end
+instead of continuing. _Remove_ is red (`--color-action-danger`), a text button like _Change_ (not an ×, the user 2026-12-21); its target is 32px tall for a pointer, 44px for touch.
 
 **Countries Minty is not offered in** (the user, 2026-12-09: the EU, the EEA, the UK and their
 territories, Switzerland - `country_info.is_active` false). Step 1's Country lists only the
@@ -122,8 +133,15 @@ every change as it is made through minty-onboarding-api's `/accounting` routes (
 so Save & Next only moves on. The side menu shows where the screen is (no "Accounting setup · N of M"
 line since 2026-11-18, owner).
 
-- **4.1** _Use Minty independently_ or _Connect with Xero_ (`POST /accounting/mode`). Xero opens
-  today's Connect to Xero screen (its Back returns to 4.1), and the wizard goes on as before. A
+- **The business type comes first (the user, 2026-12-21).** Step 4 opens on _What best describes
+  your business?_ (drawn as 4.2 below) on both paths, before 4.1, even when Xero is already
+  connected, and it is required: the API refuses 4.1 (409) and finalize until it is saved (minty-db
+  v0.37 refuses a live company without one). _None of these_ is saved as `other` (it was null). Its
+  Back leaves the step; its Save & Next opens 4.1. The side menu lists Business type, How Minty
+  works, then Sales accounts and Expense accounts (Minty) or Connect to Xero and Expense accounts
+  (Xero).
+- **4.1** _Use Minty independently_ (on to the sales accounts screen) or _Connect with Xero_
+  (`POST /accounting/mode`). Xero opens today's Connect to Xero screen (its Back returns to 4.1), and the wizard goes on as before. A
   return from Xero (`?xero=…`) opens step 4 on Connect to Xero. Drawn as Figma 348:1018: two
   picture cards (`.acs-mode-*`), each its own crop of `public/accounting/mode-art.jpg` (the
   design's sheet, placed as the design places it), the design's radios (`radio-on/off.svg`) at the
@@ -141,7 +159,7 @@ line since 2026-11-18, owner).
   (onboarding-api), daily closing needs four accounts (step 6 hides the Cash Sales field) and step 7
   (Contact Setup) asks for no Cash Sales contact. On the Minty path the answer also adds that
   business type's sales accounts (the accounting team's set; changing the answer swaps them).
-- **The sales accounts screen (owner, 2026-11-17; Figma 464:73 row 1).** After 4.2 on the Minty path:
+- **The sales accounts screen (owner, 2026-11-17; Figma 464:73 row 1).** After 4.1 on the Minty path:
   _Your sales accounts_, three tick cards - Sales - Cash, Sales - Electronic Payment, Sales - Delivery
   (`SalesAccountsScreen`), under "How do your customers pay you? ..." - each with a plain line, no brand
   names (2026-11-26: "Cash received at the counter.", "Card, e-wallet and bank transfer payments.",
@@ -151,7 +169,7 @@ line since 2026-11-18, owner).
   (unticking it is "We bank all sales"); Electronic Payment and Delivery are
   `entities.sells_electronic` / `sells_delivery` (minty-db v0.11), NULL until chosen, when the
   business type picks (`salesTicksOf` in `lib/wizardSteps.ts`): Restaurant & Food takes both, a
-  retail shop, a service or a general business Electronic only, "None of these" neither - Sales -
+  retail shop, a service or a general business Electronic only, "None of these" (`other`) neither - Sales -
   Cash alone (owner, 2026-11-18); a company from before the questions keeps both.
 - **4.2 asks only the business type (owner, 2026-11-18).** The cash question ("How do you handle
   cash from sales?") is gone: the sales accounts screen's Sales - Cash tick is it. 4.2's save sends
@@ -181,12 +199,15 @@ line since 2026-11-18, owner).
   _None of these_), the rest unticked beside them; _Revert_ takes the list's Auto Fill rows off (the
   ones nothing uses yet, `auto_filled`) and the ticked suggestions. The list counts as filled only
   while it has a row Revert would take out, ticked suggestions or shown suggestions, so a kept row
-  such as Cash Over / Short (daily closing uses it) leaves the button on _Auto Fill_. Unticking a
+  such as Cash over/shortage (daily closing uses it) leaves the button on _Auto Fill_. An account daily closing uses (the API's `kept`: any account Petty
+  Cash Settings holds, such as Cash over/shortage or Cash Sales) stays ticked, its box can't be
+  unticked and it has no Edit / Remove menu (the user, 2026-12-22). Unticking a
   company account leaves it on screen, unticked; _Remove_ on one asks first (ConfirmDialog
   "Remove <name>?" - "<name> comes off your expense categories when you press Save & Next.",
   _Remove_ / _Go back_) and takes it off the screen; a row added on this screen goes without
   asking. _Edit_ and _Add another_ open the account form (code pre-filled with the next free code
-  for the type, type, name; checked as you type, the empty ones on a refused save, and a code or
+  for the type - the API's `next_code`, moved past the rows held on the screen (`lib/nextCode.ts`; the user,
+  2026-12-21: a second add offered the same 6901 again), catch-alls ending 998/999 left out - type, name; checked as you type, the empty ones on a refused save, and a code or
   name another row on the list has is refused on the form with the API's sentence; the API checks
   again on save). An edit keeps the account's description. Expense accounts sit under _Cost of what
   you sell_ (Direct costs) and _Running the business_, from their type.
@@ -196,7 +217,7 @@ line since 2026-11-18, owner).
 - **Not yet:** the template rows (the accounting team's 8 sheets), so Auto Fill says there are
   no suggestions.
 - **4.4** is drawn as Figma 348:1267: a card per expense account in its group (`.acs-exp`; ticked =
-  teal edge and filled box, a suggestion grey), the sheet's 18 expense accounts (5000-6018) each with its own icon from the design by code (`SHEET_ICONS`, `public/accounting/expense/*.png`, owner 2026-11-18), any other account's icon chosen by name from the design's ten
+  teal edge and filled box, a suggestion grey), the sheet's 18 expense accounts each with its own icon from the design by code (`SHEET_ICONS`, keyed by the 14 Dec 2026 chart's codes since 2026-12-21 - 5001, 6101-6999, `public/accounting/expense/*.png`, owner 2026-11-18), any other account's icon chosen by name from the design's ten
   (`public/accounting/exp-*.svg`; no match: cost of sales "products", else "other"), the menu
   (Edit, Remove) in the card's corner - the frame draws none, but accounts must stay editable -
   and the dashed "Add another category" card; two cards a row on phones, 214px cards from 768px.
@@ -284,9 +305,11 @@ company chose its Petty Cash codes in X3, so its step 6 stays the daily-closing 
 date** (the server's today by default, no TODAY badge: the shared `DatePicker`'s `todayTag={false}`, named by its label; a later
 day may be chosen since 2026-12-12 - the user: Minty's first report is the start date's and no other day's, so it opens on that
 day) and
-**Cash in your petty cash box on that day** (required). The ⓘ box: "Count the cash in your petty cash
-box at the start of that day and enter it here. Minty tracks every expense and top-up from this
-amount." plus **Watch how (1 min)**, a video pop-up (`components/steps/OpeningVideo.tsx`) drawn only
+**Cash in your petty cash box on that day** (required). No ⓘ box: Minty says it, in a speech bubble
+over the cat (or its tab, when tucked) at the bottom right, open on arrival with no close (user,
+2026-12-21; `OPENING_TIP` handed to `@minty/shared`'s `useContactTip`, v0.73): "Count the cash in
+your petty cash box at the start of that day and enter it here. Minty tracks every expense and
+top-up from this amount." plus **Watch how (1 min)**, a video pop-up (`components/steps/OpeningVideo.tsx`) drawn only
 once `lib/videos.ts`'s `OPENING_BALANCE_VIDEO` has the team's video URL (null until then: no link).
 **Skip for now** (beside Save & Exit, `StepNav`'s `skip`) posts `/opening-balance/skip`: the balance
 stays **not set** (never 0), the step's draft is cleared, `pettyCash.openingSkipped` makes step 5
@@ -418,7 +441,9 @@ a wizard completed by a different member still credits the person who agreed to 
 **Card saved AND billing authorised confirms the step-2 modules** (the owner, 2026-12-12; minty-
 subscription-api, per-module activation): each module picked at step 2 is confirmed to continue
 after its trial (`confirmed_at` and an `activate` consent row, source `onboarding`) - at
-finalize, or at a later _Add Payment Now_. Saving a card alone confirms nothing.
+finalize, or at a later _Add Payment Now_. Saving a card alone confirms nothing. Removing the card
+on step 2 (_Remove_) undoes it, and All Set then offers _Add Payment Now_ again (`has_billing_consent`
+is consent AND the card on the entity).
 
 **A failed finalize is shown, not hidden (2026-10-06).** `completeOnboarding` checks
 `res.ok`; a failed finalize (or a network error) resolves `{ok: false, error}`, and the
@@ -477,7 +502,8 @@ that contract.
 the subtitle (`.page-head p`, `--ink-2`, a step darker than muted) is ONE short sentence, and
 anything the person must know is in ONE ⓘ box (`components/steps/InfoBox.tsx`, `.info-box`) right
 above the list or fields. No other grey help: no Auto Fill captions, no bottom notes, no field hints
-(the currency lock and the opening date's default are in the box), no section sub-lines, no ⓘ
+(the currency lock and the opening date's default are in the box; Opening Balance's is said by the
+Minty cat instead, user 2026-12-21), no section sub-lines, no ⓘ
 tooltips, no second notice. Kept: field labels, error and refusal messages, the error summary, a
 gated button's reason beside it (`.step-reminder`) and empty states. The module step has no box
 (the user, 2026-12-09): "No payment required today." sits under the Subscription Summary's
@@ -595,3 +621,7 @@ does not admit this origin) to accounts-api's `/api/me/contact`, which mails `CO
 the person as Reply-To. Since `@minty/shared` v0.49 the body is a multipart form
 (`contactFormData`) carrying up to 5 attached files (user, 2026-12-04); the proxy passes them on. Before "All Set" no company is sent (the host names none). Tested in
 `components/ui/__tests__/ContactLauncher.test.tsx`; `/contact/minty-cat.webp` is in `public/`.
+
+`setSidebarSession` primes the shared viewer (`primeViewer`) with the wizard's person (2026-12-21):
+the viewer is read once, when the cat mounts in the layout - before the wizard's effect has handed
+over a token - so until then the cat (drawn only for a known viewer) never appeared in onboarding.

@@ -12,13 +12,12 @@ never as _passed_.
 
 ## What has to be up
 
-| Service                   | Port                                        | Repo                                                                     |
-| ------------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| Next (the wizard)         | 3030                                        | this one — `npm run dev`                                                 |
-| Flask (Minty)             | 8000 (the owner's local layout, 2026-10-16) | `C:\Github\Minty`                                                        |
-| Onboarding API (Django)   | 8030                                        | `C:\Github\minty-onboarding-api`                                         |
-| Subscription API (Django) | 8000                                        | `C:\Github\minty-subscription-api` — finalize's trial start (2026-10-06) |
-| PostgreSQL                | 5432                                        | —                                                                        |
+| Service                   | Port | Repo                                                                                     |
+| ------------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| Next (the wizard)         | 3030 | this one — `npm run dev`                                                                 |
+| Onboarding API (Django)   | 8030 | `C:\Github\apps\prestaging\minty-onboarding-api`                                         |
+| Subscription API (Django) | 8000 | `C:\Github\apps\prestaging\minty-subscription-api` — finalize's trial start (2026-10-06) |
+| PostgreSQL                | 5432 | —                                                                                        |
 
 Override any of them with `E2E_BASE_URL`, `E2E_ACCOUNTS_API_URL`, `E2E_ONBOARDING_API_URL`.
 

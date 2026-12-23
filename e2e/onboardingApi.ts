@@ -51,10 +51,21 @@ export async function chooseMode(
   creds: Credentials,
   mode: "minty" | "xero",
 ) {
-  const res = await request.post(`${ONBOARDING_API_URL}/api/onboarding/accounting/mode`, {
-    headers: auth(creds),
-    data: { entity_id: creds.entityId, mode },
-  });
+  const post = () =>
+    request.post(`${ONBOARDING_API_URL}/api/onboarding/accounting/mode`, {
+      headers: auth(creds),
+      data: { entity_id: creds.entityId, mode },
+    });
+  let res = await post();
+  if (res.status() === 409 && /business first/.test(await res.text())) {
+    // The business type comes first (2026-12-21): an entity without one gets General.
+    const typed = await request.post(`${ONBOARDING_API_URL}/api/onboarding/accounting/business`, {
+      headers: auth(creds),
+      data: { entity_id: creds.entityId, business_type: "general", uses_sales_cash: true },
+    });
+    expect(typed.status(), "POST /accounting/business general").toBe(200);
+    res = await post();
+  }
   expect(res.status(), `POST /accounting/mode ${mode}`).toBe(200);
 }
 

@@ -22,9 +22,14 @@
  * A 403 carrying `code: "setup_owner_only"` (owner, 2026-12-08: only the person who started the
  * setup finishes it) goes to the company list - accounts-api's `/entity` - once, and the answer
  * comes back as it is: the company is still being set up, and this person is not the one doing it.
+ *
+ * Every call sends a fresh `X-Request-ID` and this tab's `X-Minty-Session` (ui_event, 2026-12-22):
+ * the API's error row carries both, and a failed call is noted (`noteFailure`) so the error toast
+ * it causes names its code and request.
  */
 
 import { isTermsOwed, termsPanelUrl } from "@minty/shared/termsOwed";
+import { noteFailure, tabSessionId, uuid } from "@minty/shared/tracker";
 
 import { FLASK_BASE } from "@/lib/flaskBase";
 import { isSessionExpired, sessionExpiredShown, showSessionExpired } from "@/lib/sessionExpired";
@@ -97,7 +102,25 @@ async function notTheirSetup(res: Response): Promise<boolean> {
 }
 
 export async function onboardingFetch(input: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(input, init);
+  const headers = new Headers(init?.headers);
+  const requestId = uuid();
+  headers.set("X-Request-ID", requestId);
+  headers.set("X-Minty-Session", tabSessionId());
+  let res: Response;
+  try {
+    res = await fetch(input, { ...init, headers });
+  } catch (dropped) {
+    noteFailure(dropped);
+    throw dropped;
+  }
+  if (!res.ok) {
+    // Noted before the caller reads the answer, so the toast it shows finds it.
+    const body: unknown = await res
+      .clone()
+      .json()
+      .catch(() => null);
+    noteFailure({ status: res.status, body, requestId });
+  }
   if (await notTheirSetup(res)) {
     if (!sentAway) {
       sentAway = true;

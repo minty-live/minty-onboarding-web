@@ -3,6 +3,7 @@
 // Step content components. Each receives { state, set, next, back }.
 import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
 import { useAmountInput } from "@minty/shared/amountInput";
+import { useContactTip } from "@minty/shared/contact";
 import { DatePicker } from "@minty/shared/ui";
 import AutofillButton from "./AutofillButton";
 import Icon from "./Icon";
@@ -17,7 +18,7 @@ import { fetchCountries, fetchCurrencies, fetchDialCodes } from "@/lib/refData";
 import { currencyForCountry } from "@/lib/countryCurrency";
 import { formatAmount } from "@/lib/amount";
 import { formatDate } from "@/lib/date";
-import { fetchBillingStatus } from "@/lib/billing";
+import { BillingError, fetchBillingStatus, withdrawBilling } from "@/lib/billing";
 import { urlFor } from "../lib/apiRoutes";
 import {
   EMAIL_ASCII_HINT,
@@ -39,6 +40,7 @@ import { OpeningVideoLink } from "./steps/OpeningVideo";
 import {
   MODULES,
   ModuleSubscriptionSummary,
+  moduleLabelFor,
   priceSelection,
   pricedRows,
 } from "./steps/modulePricing";
@@ -507,6 +509,9 @@ export function StepSelectModule({
   const [saving, setSaving] = useState(false);
   const toast = useToast();
   const [billingOpen, setBillingOpen] = useState(false);
+  // Remove on the card (the user, 2026-12-21): asks first, then takes this entity off the card.
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const busy = saving;
 
   // What the billing sheet will quote. Computed from the same helper as the summary beside
@@ -575,6 +580,29 @@ export function StepSelectModule({
       live = false;
     };
   }, [token, state?.entity?.id, cardEpoch]);
+
+  /* REMOVING THE CARD UNDOES THE CONFIRMATION (the user, 2026-12-21). Adding a card here records
+   * consent, and that is what makes the trial continue after it ends; Remove takes this entity
+   * off the card again (`/billing/withdraw`), so the trial lapses at its end like a skipped
+   * sheet. The card stays on the billing account - other entities may be on it. The row is
+   * re-read rather than cleared by hand, so it shows "Add card" because the server says so. */
+  const removeCard = async () => {
+    if (removing || !state?.entity?.id) return;
+    setRemoving(true);
+    try {
+      await withdrawBilling(token, state.entity.id);
+      setRemoveOpen(false);
+      setCardAnswered(false);
+      setCardEpoch((n) => n + 1);
+      toast.success("Card removed. Your free trial will end when it runs out.");
+    } catch (err) {
+      toast.error(
+        err instanceof BillingError ? err.message : "Couldn't remove the card. Please try again.",
+      );
+    } finally {
+      setRemoving(false);
+    }
+  };
 
   /**
    * Save & Next — the only way forward, and the only route to billing.
@@ -693,6 +721,7 @@ export function StepSelectModule({
           card={savedCard}
           cardLoading={cardLoading}
           onOpenBilling={() => setBillingOpen(true)}
+          onRemoveCard={() => setRemoveOpen(true)}
         />
       </div>
       <div className={"step-nav module-nav" + wide}>
@@ -728,6 +757,7 @@ export function StepSelectModule({
           // Absent only in the standalone prototype (no token), where the sheet's first
           // call fails on the missing token before the id is ever read.
           entityId={state.entity.id ?? ""}
+          moduleLabel={moduleLabelFor(sel)}
           /* WHICH CARD IS CURRENTLY BILLING THIS ENTITY, so the picker opens on it rather
              than on the payer's account default. Those are the same card until somebody
              changes one — which is exactly what the Change button above is for. */
@@ -747,9 +777,24 @@ export function StepSelectModule({
             // Payment method row should now name.
             setCardAnswered(false);
             setCardEpoch((n) => n + 1);
-            toast.success("Card saved — we'll bill this entity when the trial ends.");
+            // No toast: the sheet's "<Module> Activated" has just said it (the user, 2026-12-22).
           }}
         />
+      ) : null}
+      {removeOpen ? (
+        <ConfirmDialog
+          title="Remove this card?"
+          confirmLabel="Remove"
+          confirmTone="red"
+          busy={removing}
+          onConfirm={() => void removeCard()}
+          onBack={() => setRemoveOpen(false)}
+        >
+          <p className="mw-dialog-body">
+            Your free trial will end when it runs out instead of continuing on this card. The card
+            stays on your billing account.
+          </p>
+        </ConfirmDialog>
       ) : null}
     </>
   );
@@ -1089,6 +1134,19 @@ export function StepConnectXero({
   );
 }
 
+/**
+ * What to count, said by Minty beside the cat (user, 2026-12-21): the Opening Balance step's info
+ * box moved into the cat's speech bubble (`useContactTip`), open on arrival. Module-level, so the
+ * cat is handed the same node every render.
+ */
+const OPENING_TIP = (
+  <>
+    Count the cash in your petty cash box at the start of that day and enter it here. Minty tracks
+    every expense and top-up from this amount.
+    <OpeningVideoLink />
+  </>
+);
+
 export function StepSalesSetting({
   state,
   set,
@@ -1363,6 +1421,7 @@ export function StepSalesSetting({
   const [nudgeOff, setNudgeOff] = useState(false);
   const [nudgeDue, setNudgeDue] = useState(false);
   const nudgeWaits = sub === "sales" && listsEmpty && !nudgeOff;
+  useContactTip(sub === "opening" ? OPENING_TIP : null);
   useEffect(() => {
     if (!nudgeWaits) return;
     const t = setTimeout(() => setNudgeDue(true), 5000);
@@ -1403,11 +1462,6 @@ export function StepSalesSetting({
         <p>Tell Minty how much cash you&apos;re starting with.</p>
       </div>
       <div className="pc-stack">
-        <InfoBox>
-          Count the cash in your petty cash box at the start of that day and enter it here. Minty
-          tracks every expense and top-up from this amount.
-          <OpeningVideoLink />
-        </InfoBox>
         <div
           className={"pc-card" + (showBalanceError && balanceEmpty ? " is-error" : "")}
           ref={balanceRef}
@@ -1739,7 +1793,9 @@ export function StepAccountCode({
   const opts = accountOptions || {};
   const labelsOf = (list: { label: string }[] | undefined) => (list || []).map((o) => o.label);
   const bankLabels = labelsOf(opts.bank);
-  // Hide each chosen bank from the other dropdown — they can't be the same.
+  // Hide each chosen bank from the other dropdown — they can't be the same. No Cash Addition Bank
+  // Account here: hidden for now, cash is added from the deposit bank (the user, 2026-12-22;
+  // submitAccountCodes sends it).
   const pcBankOptions = bankLabels.filter((l) => l !== p.depositAccount);
   const depositBankOptions = bankLabels.filter((l) => l !== p.pcAccount);
   const directorLabels = labelsOf(opts.director);
@@ -1852,7 +1908,7 @@ export function StepAccountCode({
           fields={[
             {
               label:
-                "Select bank account in Xero for actual bank that your entity uses to deposit and withdraw cash.",
+                "Select bank account in Xero for actual bank that your entity uses to deposit cash.",
               value: p.depositAccount || "",
               onChange: (v) => upd("depositAccount", v),
               options: depositBankOptions,
@@ -2805,14 +2861,9 @@ export function StepAllSet({
     // longer a moment where this screen has to notice the answer changing under it.
   }, [token, state?.entity?.id]);
 
-  /* "Petty Cash", "Payment Request", or — with both — "SuperMinty", the name step 2 gives
-     the pair. One line covers the sentence and the Module enabled row, so the two cannot
-     drift into describing the same choice differently. */
-  const picked = state.modules || [];
-  const moduleLabel =
-    picked.length > 1
-      ? "SuperMinty"
-      : (MODULES.find((m) => m.id === picked[0]) || {}).title || "your module";
+  /* One name for the choice (`moduleLabelFor`) covers the sentence, the Module enabled row and
+     the billing sheet's "<Module> Activated", so they cannot describe it differently. */
+  const moduleLabel = moduleLabelFor(state.modules || []);
 
   const trialDays = Number(modulePlans?.trial_period_days || 30);
   // Formatted from the SERVER's date. This is not the `firstChargeLabel` that was deleted:
@@ -2983,6 +3034,7 @@ export function StepAllSet({
           token={token}
           entityId={state.entity.id}
           country={state.entity.country}
+          moduleLabel={moduleLabel}
           onClose={() => setBillingOpen(false)}
           /* CONFIRMING HERE FINISHES ONBOARDING. All Set is the terminal screen — a card
              was the last outstanding thing on it, and leaving is all that follows — so

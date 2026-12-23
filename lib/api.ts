@@ -111,7 +111,7 @@ export type OnboardingState = {
   /** Step 4's answers (Accounting Setup, Xero optional). Absent from an older API. */
   accounting?: {
     mode: "minty" | "xero" | null;
-    business_type: "fnb" | "retail" | "service" | "general" | null;
+    business_type: "fnb" | "retail" | "service" | "general" | "other" | null;
     uses_sales_cash: boolean | null;
     business_answered: boolean;
     /** The sales accounts screen (2026-11-17): the ticks in effect, and whether they were chosen. */
@@ -167,7 +167,7 @@ export type AccountCodesResponse = {
   contacts?: AccountOption[];
   /** Saved mapping, by role -> account id. */
   mapping_defaults?: Partial<
-    Record<"pettycash" | "deposit" | "director" | "cash_sale" | "discrepancy", string>
+    Record<"pettycash" | "deposit" | "addition" | "director" | "cash_sale" | "discrepancy", string>
   >;
   /** Saved contacts, by role -> contact id. */
   contact_defaults?: Partial<Record<"director" | "cash_sale" | "discrepancy", string>>;

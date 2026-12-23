@@ -84,6 +84,7 @@ const TO_DJANGO = [
   "/api/onboarding/billing/payment-methods/default",
   "/api/onboarding/billing/accounts",
   "/api/onboarding/billing/authorize",
+  "/api/onboarding/billing/withdraw",
   "/api/onboarding/finalize",
   "/api/onboarding/xero/disconnect",
   "/api/onboarding/xero/release",

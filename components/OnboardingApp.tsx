@@ -57,6 +57,7 @@ import {
 } from "../lib/wizardSteps";
 import Stepper from "./Stepper";
 import { useToast } from "./Toast";
+import { trackStep } from "./ui/UsageTrackerHost";
 import type {
   AccountCodesResponse,
   ApiErrorBody,
@@ -122,6 +123,12 @@ export default function OnboardingApp() {
   const [stepLoads, setStepLoads] = useState({ accounts: false, petty: false, bills: false });
   // The open step's draft `clear`, called once its own save has succeeded.
   const stepDraftClear = useRef<(() => void) | null>(null);
+  // Each step is a screen of its own (ui_event, 2026-12-22), once the wizard has settled on where
+  // it resumes - never the step 1 it starts on before then.
+  const settled = serverSlices !== null;
+  useEffect(() => {
+    if (settled) trackStep(current);
+  }, [current, settled]);
   const serverSaved = (step: number, part: StepSlice) =>
     setServerSlices((prev) => (prev ? { ...prev, [step]: { ...prev[step], ...part } } : prev));
   // Logged-in user, passed in by Module 1 on the launch URL after entity creation
@@ -1286,6 +1293,8 @@ export default function OnboardingApp() {
           expenseCodes: expenseCodesVal,
           pcAccount: labelFor(bank, md.pettycash),
           depositAccount: labelFor(bank, md.deposit),
+          // none saved yet: cash is added from the deposit bank until chosen (2026-12-21)
+          additionAccount: labelFor(bank, md.addition || md.deposit),
           directorCode: labelFor(director, md.director),
           cashSalesCode: labelFor(cashSale, md.cash_sale),
           discrepancyCode: labelFor(discrepancy, md.discrepancy),
@@ -1302,6 +1311,8 @@ export default function OnboardingApp() {
             expenseCodes: expenseCodesVal,
             pcAccount: prev.pettyCash.pcAccount || labelFor(bank, md.pettycash),
             depositAccount: prev.pettyCash.depositAccount || labelFor(bank, md.deposit),
+            additionAccount:
+              prev.pettyCash.additionAccount || labelFor(bank, md.addition || md.deposit),
             directorCode: prev.pettyCash.directorCode || labelFor(director, md.director),
             cashSalesCode: prev.pettyCash.cashSalesCode || labelFor(cashSale, md.cash_sale),
             discrepancyCode:
@@ -1337,6 +1348,8 @@ export default function OnboardingApp() {
     const mapping = {
       pettycash: idFor(accountOptions.bank, p.pcAccount),
       deposit: idFor(accountOptions.bank, p.depositAccount),
+      // the Cash Addition Bank Account is hidden for now: cash is added from the deposit bank (2026-12-22)
+      addition: idFor(accountOptions.bank, p.depositAccount),
       director: idFor(accountOptions.director, p.directorCode),
       cash_sale:
         accountingOf(state).usesSalesCash === false
